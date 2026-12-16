@@ -1,0 +1,11 @@
+{
+  "title": "PIR: Pivoted Iterative Refinement for parallel maximal clique enumeration (code, Isabelle theories and experimental data)",
+  "upload_type": "software",
+  "description": "Source code, self-contained Isabelle/HOL formalisation, experiment scripts and raw 16-core results for the paper \"Pivoted Iterative Refinement: Exactly-Once, Space-Bounded and Fault-Tolerant Parallel Enumeration of Maximal Cliques\". Experiments were run on the HPC cluster of the University Freres Mentouri Constantine 1.",
+  "license": "MIT",
+  "creators": [
+    {"name": "Woodcock, Jim", "orcid": "0000-0001-7955-2702", "affiliation": "University of York"},
+    {"name": "Bouneb, Zine El Abidine", "orcid": "0000-0001-6281-3515", "affiliation": "University of Oum El Bouaghi"}
+  ],
+  "keywords": ["maximal clique enumeration", "parallel algorithms", "fault tolerance", "Isabelle/HOL", "degeneracy"]
+}

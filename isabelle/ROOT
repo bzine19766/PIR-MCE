@@ -1,0 +1,9 @@
+session "PIR" = "HOL" +
+  description "Self-contained formalisation of the Pivoted Iterative Refinement calculus for maximal clique enumeration."
+  options [document = pdf, document_output = "output"]
+  theories
+    PIR_Cliques
+    PIR_Pivot
+    PIR_Pool
+  document_files
+    "root.tex"

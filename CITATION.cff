@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite both the article and this archive."
+title: "PIR: Pivoted Iterative Refinement for exactly-once, space-bounded, fault-tolerant parallel maximal clique enumeration"
+type: software
+authors:
+  - family-names: "Woodcock"
+    given-names: "Jim"
+    orcid: "https://orcid.org/0000-0001-7955-2702"
+    affiliation: "University of York"
+  - family-names: "Bouneb"
+    given-names: "Zine El Abidine"
+    orcid: "https://orcid.org/0000-0001-6281-3515"
+    affiliation: "University of Oum El Bouaghi"
+keywords:
+  - maximal clique enumeration
+  - parallel algorithms
+  - fault tolerance
+  - Isabelle/HOL
+  - degeneracy
+license: MIT
+repository-code: "https://github.com/bzine19766/PIR-MCE"
+version: "1.0.0"
+date-released: "2026-12-16"
