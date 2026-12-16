@@ -8,8 +8,8 @@ checkpointed, and recomputed after a crash.
 
 This repository accompanies the paper
 *"Pivoted Iterative Refinement: Exactly-Once, Space-Bounded and Fault-Tolerant Parallel
-Enumeration of Maximal Cliques"* by **Jim Woodcock** (University of York) and
-**Zine El Abidine Bouneb** (University of Oum El Bouaghi).
+Enumeration of Maximal Cliques"* by **Zine El Abidine Bouneb** (University of
+Oum El Bouaghi) and **Jim Woodcock** (University of York).
 
 ## What is here
     src/        the program and the experiment scripts
