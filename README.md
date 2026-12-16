@@ -18,7 +18,7 @@ Enumeration of Maximal Cliques"* by **Jim Woodcock** (University of York) and
       campaign.py   full experimental campaign used for the paper's tables
       tables.py     turns results into the paper's tables and figures
       test.py       exactness tests against brute force / networkx
-    isabelle/   self-contained Isabelle/HOL formalisation of the PIR calculus (see isabelle/README.md)
+    isabelle/   self-contained Isabelle/HOL proof session PIR_Standalone (PIR_Framework.thy, PIR.thy) — checks under Isabelle2025-2, HOL-Library only
     results/    runs.jsonl, and results/cluster_constantine/ (16-core raw data)
     gpu/        CUDA/CuPy GPU prototype for Keller-4 (related work, not part of the CPU paper)
     legacy/     earlier single-file prototypes, kept for reference
@@ -39,7 +39,8 @@ two Intel Xeon E5-2660 (16 physical cores, 2 NUMA nodes), 32 GB.
 `results/cluster_constantine/` holds the raw per-run data; every PIR run is exact.
 
 ## Checking the proofs
-    cd isabelle && isabelle build -D .
+    cd isabelle && ./build.sh        # or: isabelle build -v -d . PIR_Standalone
+The session depends only on the Isabelle2025-2 distribution (HOL-Library); build_log.txt is a passing run.
 
 ## Citation
 See `CITATION.cff`. An archived release is deposited on Zenodo with a DOI.

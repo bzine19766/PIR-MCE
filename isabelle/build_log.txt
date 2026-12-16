@@ -1,0 +1,24 @@
+Started at Wed Dec 16 09:18:15 GMT+1 2026 (polyml-5.9.2_x86_64_32-windows on DESKTOP-QRJLT5R)
+ISABELLE_TOOL_JAVA_OPTIONS="-Djava.awt.headless=true -Xms512m -Xmx4g -Xss16m"
+ISABELLE_BUILD_OPTIONS=""
+
+ML_PLATFORM="x86_64_32-windows"
+ML_HOME="/cygdrive/d/isabelle/Isabelle2025-2/contrib/polyml-5.9.2-2/x86_64_32-windows"
+ML_SYSTEM="polyml-5.9.2"
+ML_OPTIONS="--minheap 500"
+
+Session Pure/Pure
+Session Misc/Tools
+Session HOL/HOL (main)
+Session HOL/HOL-Library (main timing)
+Session Unsorted/PIR_Standalone
+Running PIR_Standalone ...
+PIR_Standalone: theory PIR_Standalone.PIR_Framework
+PIR_Standalone: theory PIR_Standalone.PIR
+PIR_Standalone: theory PIR_Standalone.PIR_Framework 100% (2.604s cumulated time)
+PIR_Standalone: theory PIR_Standalone.PIR 100% (6.624s cumulated time)
+Timing PIR_Standalone (2 threads, 5.785s elapsed time, 7.438s cpu time, 0.250s GC time, factor 1.29)
+Finished PIR_Standalone (0:00:14 elapsed time)
+
+Finished at Wed Dec 16 09:18:58 GMT+1 2026
+0:00:43 elapsed time

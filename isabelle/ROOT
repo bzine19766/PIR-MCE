@@ -1,9 +1,10 @@
-session "PIR" = "HOL" +
-  description "Self-contained formalisation of the Pivoted Iterative Refinement calculus for maximal clique enumeration."
-  options [document = pdf, document_output = "output"]
+(* Self-contained Isabelle/HOL proof of Pivoted Iterative Refinement (PIR) for maximal cliques,
+   covering the results that Section 9 of the PIR paper lists as machine-checked.
+   Depends only on the Isabelle distribution (HOL-Library). *)
+session PIR_Standalone = "HOL-Library" +
+  description "PIR: invariant, Tomita pivot, termination, pivot lemma, exact split, valuation =
+    number of maximal cliques, canonical roots, work pool with each maximal clique reported once."
+  options [document = false, timeout = 1200]
   theories
-    PIR_Cliques
-    PIR_Pivot
-    PIR_Pool
-  document_files
-    "root.tex"
+    PIR_Framework
+    PIR
