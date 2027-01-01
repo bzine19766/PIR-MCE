@@ -28,13 +28,15 @@ DIEAFTER=${DIEAFTER:-0}
 HANGAFTER=${HANGAFTER:-0}
 CRASHCOMMIT=${CRASHCOMMIT:-0}
 STATE=${STATE:-}                 # empty => nothing is saved
-SAVE=${SAVE:-10}                 # seconds between two saves
+# Seconds between two saves. In a CRASHCOMMIT test the default is 0 (after every round of commits): with 10 s the
+# coordinator would die before its first real save, and the restart would begin from nothing.
+if [ "$CRASHCOMMIT" -gt 0 ]; then SAVE=${SAVE:-0}; else SAVE=${SAVE:-10}; fi
 TIMEOUT=${TIMEOUT:-60}           # seconds after which a lease is taken back; must exceed the time of one lease
 export GRAPH PIR PORT Q NW DIEAFTER HANGAFTER CRASHCOMMIT STATE SAVE TIMEOUT COORD
 
 COORD=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -1)
 NW=$(( SLURM_NTASKS - 1 ))
-echo "coordinator=$COORD  workers=$NW  graph=$GRAPH  port=$PORT  dieafter=$DIEAFTER  hangafter=$HANGAFTER  crashcommit=$CRASHCOMMIT  state=$STATE"
+echo "coordinator=$COORD  workers=$NW  graph=$GRAPH  port=$PORT  dieafter=$DIEAFTER  hangafter=$HANGAFTER  crashcommit=$CRASHCOMMIT  state=$STATE  save=$SAVE"
 
 # --kill-on-bad-exit=0 so a deliberately-crashing worker does not tear down the job.
 srun --kill-on-bad-exit=0 bash -c '

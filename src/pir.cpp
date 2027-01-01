@@ -340,7 +340,7 @@ struct Coord{ const Graph&g; u64 q; int p; FT ft; bool tcp; int ls=-1; int kills
   struct Wk{int fd=-1; pid_t pid=0; St st=IDLE; Lease l; LeaseId id; double deadline=0; string in,out; size_t sent=0; u64 gen=0;}; // gen: tells a new connection from an old one with the same descriptor
  
   deque<Lease> pool; deque<Wk> w; Stats S; u64 gid=0,run=0,seq=0,done=0;
-  u64 leases=0,bytes=0,reissued=0,maxpool=0,crashes=0,hung=0,late=0,stale=0,saves=0,saveErr=0,stateBytes=0,joined=0; int resumed=0; u64 gens=0; double tSave=0,tWait=0,maxSave=0;
+  u64 leases=0,bytes=0,reissued=0,maxpool=0,crashes=0,hung=0,late=0,stale=0,saves=0,saveErr=0,stateBytes=0,joined=0; int resumed=0; u64 resumedCommits=0,gens=0; double tSave=0,tWait=0,maxSave=0;
   Coord(const Graph&g,int p,u64 q,const FT&ft,bool tcp):g(g),q(q),p(p),ft(ft),tcp(tcp){
     if(tcp||!ft.state.empty())gid=graphId(g);
     FILE*f=fopen("/dev/urandom","rb"); if(!f||fread(&run,8,1,f)!=1)die("urandom"); fclose(f); }
@@ -363,7 +363,7 @@ struct Coord{ const Graph&g; u64 q; int p; FT ft; bool tcp; int ls=-1; int kills
     u64 h[2]; if(s.size()<24||memcmp(s.data(),STATE,8))die(ft.state+" is not a saved state"); memcpy(h,s.data()+8,16);
     if(h[0]!=s.size()-24||h[1]!=checksum(s.data()+24,s.size()-24))die(ft.state+" is damaged");
     const char*p=s.data()+24; u64 a[3],n; memcpy(a,p,24);p+=24; if(a[0]!=gid)die(ft.state+" belongs to another graph or vertex order"); if(a[1]!=sizeof S)die(ft.state+" was written by another version");
-    done=a[2]; memcpy(&S,p,sizeof S);p+=sizeof S; memcpy(&n,p,8);p+=8; pool.clear(); for(u64 i=0;i<n;i++)pool.push_back(decLease(p)); resumed=1; }
+    done=a[2]; memcpy(&S,p,sizeof S);p+=sizeof S; memcpy(&n,p,8);p+=8; pool.clear(); for(u64 i=0;i<n;i++)pool.push_back(decLease(p)); resumed=1; resumedCommits=done; }
   // ----- connections
   void spawn(Wk&k){ int sv[2]; if(socketpair(AF_UNIX,SOCK_STREAM,0,sv))die("socketpair"); pid_t me=getpid(),c=fork(); if(c<0)die("fork");
     if(!c){ prctl(PR_SET_PDEATHSIG,SIGKILL); if(getppid()!=me)_exit(1); close(sv[0]); for(auto&x:w)if(x.fd>=0)close(x.fd); Inject J; serve(g,sv[1],q,J); _exit(0); }
@@ -417,7 +417,7 @@ struct Coord{ const Graph&g; u64 q; int p; FT ft; bool tcp; int ls=-1; int kills
     if(st&&(done!=saved))save();                                 // the answer is on disk before it is printed
     for(auto&k:w){ if(tcp){if(k.st!=HELLO)note(k,BYE);if(k.fd>=0)close(k.fd);} else {close(k.fd);waitpid(k.pid,0,0);} } if(ls>=0)close(ls);
     S.divisions=done; return S; }
-  string json()const{ char b[1024]; snprintf(b,1024,",\"leases\":%lu,\"bytes\":%lu,\"reissued\":%lu,\"maxpool\":%lu,\"crashes\":%lu,\"hung\":%lu,\"late\":%lu,\"stale\":%lu,\"joined\":%lu,\"t_wait\":%.4f,\"resumed\":%d,\"saves\":%lu,\"save_errors\":%lu,\"state_bytes\":%lu,\"t_save\":%.4f,\"t_save_max\":%.4f",leases,bytes,reissued,maxpool,crashes,hung,late,stale,joined,tWait,resumed,saves,saveErr,stateBytes,tSave,maxSave); return b; }
+  string json()const{ char b[1024]; snprintf(b,1024,",\"leases\":%lu,\"bytes\":%lu,\"reissued\":%lu,\"maxpool\":%lu,\"crashes\":%lu,\"hung\":%lu,\"late\":%lu,\"stale\":%lu,\"joined\":%lu,\"t_wait\":%.4f,\"resumed\":%d,\"resumed_commits\":%lu,\"saves\":%lu,\"save_errors\":%lu,\"state_bytes\":%lu,\"t_save\":%.4f,\"t_save_max\":%.4f",leases,bytes,reissued,maxpool,crashes,hung,late,stale,joined,tWait,resumed,resumedCommits,saves,saveErr,stateBytes,tSave,maxSave); return b; }
 };
 // A TCP worker. When the connection is lost it drops the lease and connects again, for at most `again` seconds:
 // the coordinator may be restarting.

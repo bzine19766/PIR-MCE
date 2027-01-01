@@ -25,6 +25,10 @@ Cross-check `cliques`/`finger` against a single-node `pir graph pir` run — the
 Fault tests, whose result must still be exact: `,DIEAFTER=3` (worker rank 1 crashes), `,HANGAFTER=3,TIMEOUT=10`
 (worker rank 2 freezes with its connection open), `,CRASHCOMMIT=50,STATE=$HOME/pir/run.state` (the coordinator is
 killed and restarted from its saved state). Remove the state file before each new experiment.
+A `CRASHCOMMIT` run tests recovery only if something was saved before the crash: `resumed_commits` in the JSON line must be
+above 0. The script therefore saves after every round of commits in such a run (`SAVE=0`) unless `SAVE` is given; with
+`SAVE=10` the crash usually comes before the first save and the run merely starts again. (Builds without `resumed_commits`:
+`divisions`, the commits in all, must exceed `leases` - `reissued`, those of the last coordinator.)
 After a restart the counters in the JSON line (leases, crashes, hung, saves, times) are those of the last coordinator only;
 cliques, finger and configs are totals.
 
