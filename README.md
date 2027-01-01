@@ -18,7 +18,8 @@ Oum El Bouaghi) and **Jim Woodcock** (University of York).
       benchmark.py  PIR vs ParMCE (all cut-off variants and the authors' released program)
       campaign.py   full experimental campaign used for the paper's tables
       convert.py    converts the public graph files to the program's format
-      tables.py     turns results into the paper's tables and figures
+      tables.py     turns results/runs.jsonl into the paper's tables and figures
+      ft_els_tables.py    tables of the shared-nothing runs and of the comparison with ELS (quick-cliques)
       test.py       exactness tests against brute force / networkx
     isabelle/   self-contained Isabelle/HOL proof session PIR_Standalone (PIR_Framework.thy, PIR.thy) — checks under Isabelle2025-2, HOL-Library only
     results/    runs.jsonl, and results/cluster_constantine/ (16-core raw data)
