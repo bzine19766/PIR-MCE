@@ -20,6 +20,8 @@ Oum El Bouaghi) and **Jim Woodcock** (University of York).
       convert.py    converts the public graph files to the program's format
       tables.py     turns results into the paper's tables and figures
       test.py       exactness tests against brute force / networkx
+      test_faults.py      exactness when the coordinator or workers crash or freeze
+      ft_state_sweep.py   cost of saving the coordinator's state, recovery times
     isabelle/   self-contained Isabelle/HOL proof session PIR_Standalone (PIR_Framework.thy, PIR.thy) — checks under Isabelle2025-2, HOL-Library only
     results/    runs.jsonl, and results/cluster_constantine/ (16-core raw data)
     gpu/        CUDA/CuPy GPU prototype for Keller-4 (related work, not part of the CPU paper)
@@ -55,13 +57,25 @@ The session depends only on the Isabelle2025-2 distribution (HOL-Library); build
 `isabelle/README.md` maps each lemma to its Isabelle name. No theorem is about the C++ program.
 
 ## Fault model
-- A lease is committed in one step after its answer has been read completely; a worker that dies leaves no trace.
-- A dead worker is noticed when its connection closes. There is no timeout: a worker that hangs with its
-  connection open blocks the run.
-- The coordinator must not fail. It keeps its state in memory and writes no checkpoint; `ckpt`/`resume` are for
-  the multithreaded executor.
-- In `dist` mode a dead worker is replaced. In `coord`/`worker` (TCP) mode it is not, and the run stops with an
-  error if all workers are lost.
+`dist` (local processes) and `coord`/`worker` (TCP) share one coordinator.
+- **Commit.** A lease is committed in one step after its answer has been read completely; a worker that dies leaves no trace.
+- **Dead or frozen worker.** A lease is taken back when the connection closes, or when no complete answer has arrived
+  `--timeout` seconds (default 60, 0 = never) after it was sent. Each lease has a fresh number and only the current holder's answer is
+  committed, so a late or repeated answer is discarded. The time doubles at each timeout of the same lease: a value that is
+  too small wastes work but cannot make the result wrong or stop the run. In `dist` the worker is killed and replaced; over TCP it
+  may return, and new workers may join at any time.
+- **Dead coordinator.** With `--state FILE` the coordinator saves the pool, the leased work and the answer so far as one
+  file every `--save` seconds (default 10; 0 = after every round of commits). The new file is synced to disk and then takes the
+  name of the old one, so a crash during a save leaves one of the two intact. `--resume 1` continues from it, with any number of
+  workers; the work since the last save is repeated, and counted once. TCP workers reconnect for `--reconnect`
+  seconds (default 60), and a resumed coordinator starts with the first one. A state of another graph or vertex order, or a damaged one, is refused.
+- **Still assumed.** Someone restarts the coordinator (`scripts/run_multinode.slurm` does); there is no replica and nothing
+  detects a coordinator that is frozen. Crashes are further apart than saves, or the run does not advance. The disk holding
+  the state survives. Workers that answer, answer correctly.
+
+    ./pir G dist --threads 16 --state run.state               # save every 10 s
+    ./pir G dist --threads 16 --state run.state --resume 1    # continue after a crash
+    python3 src/test_faults.py --pir ./pir                    # exactness under these failures
 
 ## Citation
 See `CITATION.cff`. Release v1.0.1 is archived on Zenodo: https://doi.org/10.5281/zenodo.25279969.

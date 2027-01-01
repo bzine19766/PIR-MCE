@@ -22,7 +22,17 @@ Produces `ft_els_results.csv` with three experiments per graph:
         scripts/run_multinode.slurm
 The coordinator (rank 0) prints one JSON line: cliques, finger, workers, reissued, crashes, maxpool.
 Cross-check `cliques`/`finger` against a single-node `pir graph pir` run — they must match.
-Fault test: add `,DIEAFTER=3` to crash worker rank 1 after 3 leases; the result must still be exact.
+Fault tests, whose result must still be exact: `,DIEAFTER=3` (worker rank 1 crashes), `,HANGAFTER=3,TIMEOUT=10`
+(worker rank 2 freezes with its connection open), `,CRASHCOMMIT=50,STATE=$HOME/pir/run.state` (the coordinator is
+killed and restarted from its saved state). Remove the state file before each new experiment.
+After a restart the counters in the JSON line (leases, crashes, hung, saves, times) are those of the last coordinator only;
+cliques, finger and configs are totals.
+
+## 3. Cost of saving the coordinator's state, recovery time (single node)
+    python3 src/ft_state_sweep.py --pir ./pir --threads 16 --reps 5 --dir $HOME/pir/state --out ft_state.csv \
+        graphs/DSJC500_5.pir graphs/p_hat300-2.pir graphs/egoTwitter.pir gnp:700:0.5:1
+Keep `--dir` on the shared filesystem, where a real run would save. Before any timing:
+    python3 src/test_faults.py --pir ./pir --jobs 4      # exactness under failures, about a minute
 
 Notes: pick a free `PORT`; increase `--time`/`--nodes`/`--ntasks` for big graphs; the coordinator
 needs one core, so `--ntasks` = workers + 1.
