@@ -55,6 +55,12 @@ def authors_graph(g):  # plain edge list for the authors' program: our file with
         with open(f"{GDIR}/{g}") as i, open(e, "w") as o: next(i); shutil.copyfileobj(i, o)
     return e
 
+def isolated(g):  # vertices without an edge: an edge list cannot name them, so the authors' program never sees them
+    with open(f"{GDIR}/{g}") as f:
+        n = int(next(f).split()[0]); seen = set()
+        for l in f: seen.update(l.split()[:2])
+    return n - len(seen)
+
 def save_graph(name, u, v):
     u, v = np.asarray(u, np.int64), np.asarray(v, np.int64)
     k = u != v; u, v = np.minimum(u, v)[k], np.maximum(u, v)[k]
@@ -114,7 +120,11 @@ def run_benchmark(graph, algorithm, workers):
     if algorithm == "ParMCE-authors": cmd = [f"{OUT}/authors/parmce", authors_graph(graph), str(workers)]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT, preexec_fn=lambda: os.sched_setaffinity(0, ORDER[:workers]))
-        if r.returncode == 0: return json.loads(r.stdout)
+        if r.returncode == 0:
+            r = json.loads(r.stdout)
+            if algorithm == "ParMCE-authors":  # each isolated vertex is a maximal clique of size 1 that the edge list loses
+                k = isolated(graph); r.update(cliques_program=r["cliques"], isolated=k, cliques=r["cliques"] + k)
+            return r
         print(f"CRASH {graph} {algorithm} w={workers}: exit {r.returncode} {r.stderr[-200:]}", flush=True)
     except subprocess.TimeoutExpired: print(f"TIMEOUT {graph} {algorithm} w={workers}", flush=True)
     except Exception as e: print(f"ERROR {graph} {algorithm} w={workers}: {e}", flush=True)
