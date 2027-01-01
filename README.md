@@ -65,7 +65,8 @@ The session depends only on the Isabelle2025-2 distribution (HOL-Library); build
   too small wastes work but cannot make the result wrong or stop the run. In `dist` the worker is killed and replaced; over TCP it
   may return, and new workers may join at any time.
 - **Dead coordinator.** With `--state FILE` the coordinator saves the pool, the leased work and the answer so far as one
-  file every `--save` seconds (default 10; 0 = after every round of commits). The new file is synced to disk and then takes the
+  file every `--save` seconds (default 10; 0 = after every round of commits). On a shared filesystem keep 10 s or more
+  (measured costs: `scripts/README_cluster.md`). The new file is synced to disk and then takes the
   name of the old one, so a crash during a save leaves one of the two intact. `--resume 1` continues from it, with any number of
   workers; the work since the last save is repeated, and counted once. TCP workers reconnect for `--reconnect`
   seconds (default 60), and a resumed coordinator starts with the first one. A state of another graph or vertex order, or a damaged one, is refused.
