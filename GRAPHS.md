@@ -1,6 +1,6 @@
 # Graphs used in the experiments
 
-The program reads a plain edge list: lines "u v" (0- or 1-based), comments with `#`.
+The program reads a text file whose first line is `n m`, followed by one edge "u v" per line, vertices numbered from 0.
 `src/benchmark.py` downloads and converts the public graphs automatically.
 
 ## Real networks — SNAP (https://snap.stanford.edu/data/)
