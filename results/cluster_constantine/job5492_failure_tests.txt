@@ -1,0 +1,21 @@
+compute29
+92ce8b85377ea52e3f6d510a8d8cffcd448d511b Crash test: save after every round by default, report the commits resumed
+2c05b6cbbf9f6929c6a00082d3ff94ab2817133c7e9a300a1356fac03655f7bb  pir
+    11  TCP coordinator killed
+    18  coordinator killed
+    27  coordinator killed at a random time
+     8  frozen TCP worker
+    24  frozen local worker
+     6  killed in save, stage 1
+     5  killed in save, stage 2
+     5  killed in save, stage 3
+     8  late answer refused
+  1570  needless timeout
+     3  refused: another graph
+     1  refused: cannot write
+     2  refused: damaged
+     1  refused: exists
+     1  refused: no worker left
+ 44686  repeated answer refused
+
+scenarios 73 bad 0 time 19s

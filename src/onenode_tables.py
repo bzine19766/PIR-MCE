@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Jobs 5479, 5482, 5485, 5496 in results/cluster_constantine -> tab_dist2.tex, tab_chunk.tex, tab_fail.tex, the times of
+"""Jobs 5479, 5482, 5485, 5494, 5496 in results/cluster_constantine -> tab_dist2.tex, tab_chunk.tex, tab_fail.tex, tab_state.tex, the times of
 tab_order.tex (written before by tables.py) and the numbers quoted with them. Usage: onenode_tables.py OUTPUT_FOLDER"""
 import collections as c,csv,json,os,re,statistics as st,sys
 O=sys.argv[1]; D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','results','cluster_constantine','')
@@ -50,6 +50,18 @@ for g,Q in (('DSJC500_5',(0,.5,.25,.1)),('G600_05',(0,2,1,.5,.25,.1))):
         s+=f"{'' if i else NM[g]} & {f'{p:g}~s' if p else 'never'} & {m(r['kills'] for r in v):.0f} & {t:.2f} & {f'{100*(t/t0-1):.1f}'+chr(92)+'%' if p else '--'}\\\\\n"
     if g=='DSJC500_5': s+='\\midrule\n'
 w('tab_fail.tex',s)
+# saved coordinator state and recovery (5494, src/ft_state_sweep.py)
+d=c.defaultdict(list)
+for r in csv.DictReader(open(D+'job5494_coordinator_recovery.csv')): assert r['exact']=='True' and r['save_errors']=='0'; d[r['graph'],r['experiment'],r['setting']].append(r)
+assert all(len(v)==5 for v in d.values()); F=lambda g,e,k,f:m(float(r[f]) for r in d[g,e,k]); big='gnp:700:0.5:1'
+s='\\begin{tabular}{@{}lrrrr@{}}\\toprule state saved & saves & time per save (ms) & time (s) & slowdown\\\\\\midrule\n'
+for k,l in (('off','never'),('10','every 10~s'),('1','every 1~s'),('0.1','every 0.1~s'),('0','after every round of commits')):
+    n=F(big,'save',k,'saves'); t=F(big,'save',k,'t_enum')
+    s+=f"{l} & {n:.0f} & {'--' if k=='off' else '%.0f'%m(1000*float(r['t_save'])/float(r['saves']) for r in d[big,'save',k])} & {t:.1f} & {'--' if k=='off' else '%.1f'%(100*(t/F(big,'save','off','t_enum')-1))+chr(92)+'%'}\\\\\n"
+w('tab_state.tex',s)
+for g in sorted({k[0] for k in d}):
+    print('state',g,'%.3f s'%F(g,'save','off','t_enum'),'slowdown %',{k:round(100*(F(g,'save',k,'t_enum')/F(g,'save','off','t_enum')-1),1) for k in ('10','1','0.1','0')},'largest state',max(int(r['state_bytes']) for q in d if q[0]==g for r in d[q]))
+    print('  undisturbed %.1f s; killed at'%F(g,'coord','none','wall'),{k:(round(F(g,'coord',k,'recovery'),2),[round(float(r['recovery']),2) for r in d[g,'coord',k]]) for k in ('0.25','0.5','0.75')},'every',round(F(g,'period','run/3','period'),1),'s:',F(g,'period','run/3','crashes'),'crashes',round(F(g,'period','run/3','recovery'),2),'s; frozen',round(F(g,'frozen','2','recovery'),2),{r['hung'] for r in d[g,'frozen','2']})
 # vertex order (5496)
 d=c.defaultdict(list)
 for r in load('job5496_vertex_order'):

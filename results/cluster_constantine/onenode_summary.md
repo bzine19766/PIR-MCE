@@ -171,3 +171,7 @@ youtube 16 med 0.57005 leases 70931 MB 7.94 exact True
 youtube 64 med 0.25525 leases 17733 MB 1.99 exact True
 youtube 256 med 0.18605 leases 4434 MB 0.5 exact True
 ```
+
+## Coordinator state and recovery (jobs 5492 and 5494)
+
+Build 92ce8b8 (the branch that adds `--state`, `--save`, `--resume` and `--timeout`), compute29, `dist` with 16 worker processes, state file on the shared home filesystem, 5 repetitions, 240 rows, all exact. Made by ../../src/ft_state_sweep.py; raw rows: job5494_coordinator_recovery.csv. Its log, job5494_coordinator_recovery.txt, begins with a trial of one repetition, which is not in the csv. Failure tests: job5492_failure_tests.txt, 73 scenarios, 0 bad.
