@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """results/runs.jsonl -> paper/*.tex (every table, plot and number of the evaluation)."""
 import json,statistics as st,collections,os
-os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..'); O='paper/'
+os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..'); O='paper/'; os.makedirs(O,exist_ok=True)
 R=[json.loads(l) for l in open('results/runs.jsonl')]
 NAME=dict(caAstroPh='ca-AstroPh',emailEnron='email-Enron',citHepTh='cit-HepTh',slashdot='soc-Slashdot',dblp='com-DBLP',webGoogle='web-Google',youtube='com-YouTube',egoTwitter='ego-Twitter',and12='AND graph, 12 bits',moonmoser42='Moon--Moser 42',kellerG4='Keller, dim.\\ 4')
 nm=lambda g:NAME.get(g,g.replace('_','\\_'))
