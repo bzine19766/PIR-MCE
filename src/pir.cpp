@@ -32,6 +32,9 @@
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
 #include <poll.h>
 #include <signal.h>
 #include <unistd.h>
@@ -275,8 +278,8 @@ static bool sendMsg(int fd,const string&s){u64 n=s.size();return wr(fd,&n,8)&&wr
 static bool recvMsg(int fd,string&s){u64 n;if(!rd(fd,&n,8))return false;s.resize(n);return rd(fd,&s[0],n);} 
 static string encLease(const Lease&l){string s;u32 h[3]={(u32)l.r0,(u32)l.r1,(u32)l.items.size()};put(s,h,12);for(auto&t:l.items)enc(s,t);return s;}
 static Lease decLease(const string&m){Lease l;u32 h[3];memcpy(h,m.data(),12);l.r0=h[0];l.r1=h[1];l.items.resize(h[2]);const char*p=m.data()+12;for(auto&t:l.items)dec(p,t);return l;}
-static void workerProc(const Graph&g,int fd,u64 q){ Builder b(g); Local L; AnyMachines A; map<int,shared_ptr<Local>> cache; string m; 
-  while(recvMsg(fd,m)){ Lease l=decLease(m); Stats S; Lease out; out.r0=l.r0; out.r1=l.r1; 
+static void workerProc(const Graph&g,int fd,u64 q,int dieafter=0){ Builder b(g); Local L; AnyMachines A; map<int,shared_ptr<Local>> cache; string m; long served=0;
+  while(recvMsg(fd,m)){ Lease l=decLease(m); Stats S; Lease out; out.r0=l.r0; out.r1=l.r1;
     auto go=[&](auto&M){while(!M.st.empty()){M.step(); if(S.configs>=q){M.dump(out.items);return;}}};
     size_t i=0; for(;i<l.items.size()&&S.configs<q;i++){Item&t=l.items[i]; auto&c=cache[t.root]; if(!c){ if(cache.size()>64){cache.clear();} auto n=make_shared<Local>();b.build(t.root,*n);cache[t.root]=n;} t.L=cache[t.root];
 #define F(w) {auto&M=A.get<w>();M.S=&S;M.startItem(t);go(M);}
@@ -287,7 +290,7 @@ static void workerProc(const Graph&g,int fd,u64 q){ Builder b(g); Local L; AnyMa
 #define F(w) {auto&M=A.get<w>();M.S=&S;M.own.reset();M.startRoot(L);go(M);}
       DISPATCH(L.W,F)
 #undef F
-    } string r; put(r,&S,sizeof S); r+=encLease(out); if(!sendMsg(fd,r))break; } _exit(0); }
+    } string r; put(r,&S,sizeof S); r+=encLease(out); if(!sendMsg(fd,r))break; if(dieafter&&++served>=dieafter)_exit(137); } _exit(0); }
 static Stats runDist(const Graph&g,int p,u64 q,int kills,u64&leases,u64&bytes,u64&reissued,u64&lostcfg,u64&maxpool,int chunk){
   deque<Lease> pool; for(int i=0;i<g.n;i+=chunk){Lease l;l.r0=i;l.r1=min(g.n,i+chunk);pool.push_back(l);} 
   struct Wk{int fd=-1;pid_t pid=0;bool busy=false;Lease l;bool doomed=false;}; vector<Wk> w(p); Stats S; leases=bytes=reissued=lostcfg=maxpool=0; 
@@ -302,6 +305,35 @@ static Stats runDist(const Graph&g,int p,u64 q,int kills,u64&leases,u64&bytes,u6
         // residual roots and residual items go back as separate leases; items are spread so idle workers get them
         if(o.r0<o.r1){Lease a;a.r0=o.r0;a.r1=o.r1;pool.push_back(a);} for(auto&t:o.items){Lease a;a.items.push_back(move(t));pool.push_front(move(a));} if(pool.size()>maxpool)maxpool=pool.size(); } }
   for(auto&k:w){close(k.fd);waitpid(k.pid,0,0);} S.divisions=done; return S; }
+// ---------- genuine multi-node: TCP coordinator + worker -----------------------------------
+// Same lease protocol as runDist, but workers are separate processes on other hosts that
+// connect over TCP. A worker that disconnects (crash, --dieafter, lost node) has its lease
+// re-issued to a survivor. The graph lives on the shared filesystem and is read by every party.
+static Stats runCoordTCP(const Graph&g,int nworkers,int port,u64 q,int chunk,u64&leases,u64&bytes,u64&reissued,u64&maxpool,int&crashes){
+  int ls=socket(AF_INET,SOCK_STREAM,0); if(ls<0)die("socket"); int one=1; setsockopt(ls,SOL_SOCKET,SO_REUSEADDR,&one,sizeof one);
+  sockaddr_in a{}; a.sin_family=AF_INET; a.sin_addr.s_addr=INADDR_ANY; a.sin_port=htons(port);
+  if(bind(ls,(sockaddr*)&a,sizeof a))die("bind"); if(listen(ls,nworkers+8))die("listen");
+  struct Wk{int fd=-1;bool busy=false,alive=true;Lease l;}; vector<Wk> w(nworkers);
+  for(int i=0;i<nworkers;i++){int fd=accept(ls,0,0); if(fd<0)die("accept"); w[i].fd=fd;} close(ls);
+  deque<Lease> pool; for(int i=0;i<g.n;i+=chunk){Lease l;l.r0=i;l.r1=min(g.n,i+chunk);pool.push_back(l);}
+  Stats S; leases=bytes=reissued=maxpool=0; crashes=0; u64 done=0;
+  for(;;){
+    for(auto&k:w) if(k.alive&&!k.busy&&!pool.empty()){k.l=move(pool.front());pool.pop_front();string m=encLease(k.l);bytes+=m.size()+8;leases++;k.busy=true;
+        if(!sendMsg(k.fd,m)){k.alive=false;k.busy=false;close(k.fd);k.fd=-1;pool.push_front(move(k.l));reissued++;crashes++;}}
+    bool anyBusy=false,anyAlive=false; for(auto&k:w){anyBusy|=k.busy;anyAlive|=k.alive;}
+    if(!anyBusy&&pool.empty())break; if(!pool.empty()&&!anyAlive)die("all workers lost with work remaining"); if(!anyBusy)continue;
+    vector<pollfd> pf; vector<int> ix; for(int i=0;i<nworkers;i++)if(w[i].busy){pf.push_back({w[i].fd,POLLIN,0});ix.push_back(i);} poll(pf.data(),pf.size(),-1);
+    for(size_t j=0;j<pf.size();j++)if(pf[j].revents){Wk&k=w[ix[j]]; string r;
+        if(!recvMsg(k.fd,r)){close(k.fd);k.fd=-1;k.alive=false;k.busy=false;pool.push_front(move(k.l));reissued++;crashes++;continue;}
+        bytes+=r.size()+8; Stats x;memcpy(&x,r.data(),sizeof x);S.add(x);done++; Lease o=decLease(r.substr(sizeof x)); k.busy=false;
+        if(o.r0<o.r1){Lease b;b.r0=o.r0;b.r1=o.r1;pool.push_back(b);} for(auto&t:o.items){Lease b;b.items.push_back(move(t));pool.push_front(move(b));} if(pool.size()>maxpool)maxpool=pool.size(); } }
+  for(auto&k:w)if(k.fd>=0)close(k.fd); S.divisions=done; return S; }
+static void runWorkerTCP(const Graph&g,const string&host,int port,u64 q,int dieafter){
+  int fd=socket(AF_INET,SOCK_STREAM,0); if(fd<0)die("socket");
+  sockaddr_in a{}; a.sin_family=AF_INET; a.sin_port=htons(port);
+  hostent* he=gethostbyname(host.c_str()); if(!he)die("gethostbyname "+host); memcpy(&a.sin_addr,he->h_addr,he->h_length);
+  for(int tries=0;;tries++){ if(connect(fd,(sockaddr*)&a,sizeof a)==0)break; if(tries>=600)die("connect "+host); usleep(100000);} // wait up to 60s for the coordinator
+  workerProc(g,fd,q,dieafter); }
 
 int main(int argc,char**argv){
   map<string,string> o; string file,algo="pir"; for(int i=1;i<argc;i++){string a=argv[i]; if(a.rfind("--",0)==0&&i+1<argc){o[a.substr(2)]=argv[++i];}else if(file.empty())file=a;else algo=a;}
@@ -314,6 +346,8 @@ int main(int argc,char**argv){
   else if(algo=="eager"||algo=="bfs"){PeakInfo pk;S=runEager(g,algo=="bfs",get("cap",5000000),pk);snprintf(buf,512,",\"peak\":%lu,\"aborted\":%d",pk.peak,(int)pk.aborted);extra=buf;}
   else if(algo=="sim"){u64 tot,mk,mr;runSim(g,p,get("divide",1),get("lat",2000),S,tot,mk,mr);snprintf(buf,512,",\"total\":%lu,\"makespan\":%lu,\"eff\":%.5f",tot,mk,(double)tot/(p*(double)mk));extra=buf;}
   else if(algo=="dist"){u64 a,b,c,d,e;S=runDist(g,p,get("quantum",1000000),get("kill",0),a,b,c,d,e,get("chunk",max(1L,(long)g.n/64)));snprintf(buf,512,",\"leases\":%lu,\"bytes\":%lu,\"reissued\":%lu,\"maxpool\":%lu",a,b,c,e);extra=buf;}
+  else if(algo=="coord"){u64 a,b,c,e;int cr;int nw=(int)get("workers",p);S=runCoordTCP(g,nw,(int)get("port",9000),get("quantum",1000000),(int)get("chunk",max(1L,(long)g.n/64)),a,b,c,e,cr);snprintf(buf,512,",\"workers\":%d,\"leases\":%lu,\"bytes\":%lu,\"reissued\":%lu,\"crashes\":%d,\"maxpool\":%lu",nw,a,b,c,cr,e);extra=buf;}
+  else if(algo=="worker"){runWorkerTCP(g,o.count("host")?o["host"]:string("127.0.0.1"),(int)get("port",9000),get("quantum",1000000),(int)get("dieafter",0));_exit(0);}
   else if(algo=="ckpt"){vector<Item> res;int left=0;S=runPIR(g,p,true,false,nullptr,0,get("budget",1000000),&res,&left);string s;put(s,&S,sizeof S);u32 h[2]={(u32)left,(u32)res.size()};put(s,h,8);for(auto&t:res)enc(s,t);FILE*f=fopen(o["file"].c_str(),"wb");fwrite(s.data(),1,s.size(),f);fclose(f);snprintf(buf,512,",\"items\":%zu,\"ckpt_bytes\":%zu,\"roots_done\":%d",res.size(),s.size(),left);extra=buf;}
   else if(algo=="resume"){FILE*f=fopen(o["file"].c_str(),"rb");fseek(f,0,SEEK_END);size_t z=ftell(f);rewind(f);string s(z,0);if(fread(&s[0],1,z,f)!=z)die("ckpt");fclose(f);Stats S0;memcpy(&S0,s.data(),sizeof S0);u32 h[2];memcpy(h,s.data()+sizeof S0,8);vector<Item> it(h[1]);const char*q=s.data()+sizeof S0+8;for(auto&t:it)dec(q,t);S=runPIR(g,p,true,false,&it,h[0]);S.add(S0);}
   else die("algo"); double t3=now(); rusage ru; getrusage(RUSAGE_SELF,&ru); if(FILE*f=fopen("/proc/self/status","r")){char l[256];long kb;while(fgets(l,256,f))if(sscanf(l,"VmHWM: %ld",&kb)==1)ru.ru_maxrss=kb;fclose(f);}
