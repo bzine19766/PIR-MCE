@@ -83,6 +83,7 @@ for (g,o),x in od.items():
     p=x.get('pir',{}); f=lambda k:f"{x[k]['eff']:.2f}" if 'eff' in x.get(k,{}) else '--'
     if last and g!=last: s+="\\midrule\n"
     s+=f"{nm(g) if g!=last else ''} & {LB[o]} & {p.get('maxlater','--')} & {num(p['configs']) if 'configs' in p else '--'} & {sec(p['t_enum']) if 't_enum' in p else '--'} & {f('sim0')} & {f('sim1')}\\\\\n"; last=g
+# times: two threads on an old two-core machine; onenode_tables.py replaces them by the cluster's (job 5496)
 w('tab_order.tex',s+"\\bottomrule\\end{tabular}")
 # dist
 D=collections.defaultdict(list)
