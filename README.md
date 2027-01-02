@@ -17,12 +17,12 @@ Oum El Bouaghi) and **Jim Woodcock** (University of York).
       pir.cpp       single-file C++ implementation (modes: pir, parmce, root, ttt, dist, sim, ckpt/resume, coord/worker)
       benchmark.py  PIR vs ParMCE (all cut-off variants and the authors' released program)
       campaign.py   full experimental campaign used for the paper's tables
+      calculus_check.py   checks the bound on pending items (Theorem 14a) on the abstract rules; standard library only
       convert.py    converts the public graph files to the program's format
       tables.py     turns results/runs.jsonl into the paper's tables and figures
       ft_els_tables.py    tables of the shared-nothing runs and of the comparison with ELS (quick-cliques)
       onenode_tables.py   tables of lease size, two processes, periodic failures and vertex order; saved coordinator state; grain, spread and checkpoints (jobs 5479-5496)
       test.py       exactness tests against brute force / networkx
-      calculus_check.py   checks the bound on pending items (Theorem 14a) on the abstract rules; standard library only
     isabelle/   self-contained Isabelle/HOL proof session PIR_Standalone (PIR_Framework.thy, PIR.thy) — checks under Isabelle2025-2, HOL-Library only
     results/    runs.jsonl, and results/cluster_constantine/ (16-core raw data); results/README.md says which data and script make each table
     gpu/        CUDA/CuPy GPU prototype for Keller-4 (related work, not part of the CPU paper)
