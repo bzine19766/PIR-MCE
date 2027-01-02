@@ -1,7 +1,7 @@
 {
   "title": "PIR: Pivoted Iterative Refinement for parallel maximal clique enumeration (code, Isabelle theories and experimental data)",
   "upload_type": "software",
-  "description": "Source code, experiment scripts, raw results and Isabelle/HOL theories for the paper \"Pivoted Iterative Refinement: Exactly-Once, Space-Bounded and Fault-Tolerant Parallel Enumeration of Maximal Cliques\". The Isabelle session machine-checks the closing and pivoting lemmas, the split of a configuration into its children, the canonical roots, and that a work pool which splits configurations in any order reports each maximal clique exactly once. Divisible items, schedule invariance, fault tolerance and the space bound are proved in the paper only. Experiments were run on the HPC cluster of the University Freres Mentouri Constantine 1.",
+  "description": "Source code, experiment scripts, raw results and Isabelle/HOL theories for the paper \"Pivoted Iterative Refinement: Exactly-Once, Space-Bounded and Fault-Tolerant Parallel Enumeration of Maximal Cliques\". The Isabelle session machine-checks the calculus of configurations and divisible items: each maximal clique is reported exactly once and every execution ends, for any pivots, divisions and order. It also covers leased execution under stated assumptions, schedule invariance for a fixed strategy, the branch budget, the bound on the number of configurations and the bounds on pending work. The time bounds are proved in the paper only, and no theorem is about the C++ program. Experiments were run on the HPC cluster of the University Freres Mentouri Constantine 1.",
   "license": "mit",
   "creators": [
     {

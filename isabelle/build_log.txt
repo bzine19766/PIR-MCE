@@ -1,9 +1,9 @@
-Started at Wed Dec 16 09:18:15 GMT+1 2026 (polyml-5.9.2_x86_64_32-windows on DESKTOP-QRJLT5R)
+Started at Sat Jan 2 13:18:17 GMT 2027 (polyml-5.9.2_x86_64_32-linux on 8d57f9ccbaae)
 ISABELLE_TOOL_JAVA_OPTIONS="-Djava.awt.headless=true -Xms512m -Xmx4g -Xss16m"
 ISABELLE_BUILD_OPTIONS=""
 
-ML_PLATFORM="x86_64_32-windows"
-ML_HOME="/cygdrive/d/isabelle/Isabelle2025-2/contrib/polyml-5.9.2-2/x86_64_32-windows"
+ML_PLATFORM="x86_64_32-linux"
+ML_HOME="/home/isabelle/Isabelle/contrib/polyml-5.9.2-2/x86_64_32-linux"
 ML_SYSTEM="polyml-5.9.2"
 ML_OPTIONS="--minheap 500"
 
@@ -12,13 +12,330 @@ Session Misc/Tools
 Session HOL/HOL (main)
 Session HOL/HOL-Library (main timing)
 Session Unsorted/PIR_Standalone
+Building HOL-Library ...
+HOL-Library: theory HOL-Library.README
+HOL-Library: theory HOL-Library.BNF_Axiomatization
+HOL-Library: theory HOL-Library.Cancellation
+HOL-Library: theory HOL-Library.BNF_Corec
+HOL-Library: theory HOL-Library.AList
+HOL-Library: theory HOL-Library.Case_Converter
+HOL-Library: theory HOL-Library.Code_Lazy
+HOL-Library: theory HOL-Library.README 100% (0.097s cumulated time)
+HOL-Library: theory HOL-Library.BNF_Axiomatization 100% (0.219s cumulated time)
+HOL-Library: theory HOL-Library.Simps_Case_Conv
+HOL-Library: theory HOL-Library.Multiset
+HOL-Library: theory HOL-Library.Extended
+HOL-Library: theory HOL-Library.Simps_Case_Conv 100% (0.234s cumulated time)
+HOL-Library: theory HOL-Library.DAList
+HOL-Library: theory HOL-Library.Centered_Division
+HOL-Library: theory HOL-Library.Char_ord
+HOL-Library: theory HOL-Library.Code_Abstract_Char
+HOL-Library: theory HOL-Library.Code_Abstract_Nat
+HOL-Library: theory HOL-Library.Code_Binary_Nat
+HOL-Library: theory HOL-Library.Code_Target_Nat
+HOL-Library: theory HOL-Library.Code_Prolog
+HOL-Library: theory HOL-Library.Code_Target_Int
+HOL-Library: theory HOL-Library.Code_Prolog 100% (1.251s cumulated time)
+HOL-Library: theory HOL-Library.Code_Target_Numeral
+HOL-Library: theory HOL-Library.Code_Test
+HOL-Library: theory HOL-Library.Code_Target_Numeral 100% (0.414s cumulated time)
+HOL-Library: theory HOL-Library.Combine_PER
+HOL-Library: theory HOL-Library.Comparator
+HOL-Library: theory HOL-Library.Complete_Partial_Order2
+HOL-Library: theory HOL-Library.Conditional_Parametricity
+HOL-Library: theory HOL-Library.Confluence
+HOL-Library: theory HOL-Library.Confluent_Quotient
+HOL-Library: theory HOL-Library.Dlist
+HOL-Library: theory HOL-Library.DAList_Multiset
+HOL-Library: theory HOL-Library.Multiset_Order
+HOL-Library: theory HOL-Library.Datatype_Records
+HOL-Library: theory HOL-Library.Debug
+HOL-Library: theory HOL-Library.Dual_Ordered_Lattice
+HOL-Library: theory HOL-Library.Fun_Lexorder
+HOL-Library: theory HOL-Library.FuncSet
+HOL-Library: theory HOL-Library.Datatype_Records 100% (1.182s cumulated time)
+HOL-Library: theory HOL-Library.Function_Algebras
+HOL-Library: theory HOL-Library.Groups_Big_Fun
+HOL-Library: theory HOL-Library.Function_Division
+HOL-Library: theory HOL-Library.IArray
+HOL-Library: theory HOL-Library.Disjoint_Sets
+HOL-Library: theory HOL-Library.Infinite_Set
+HOL-Library: theory HOL-Library.LaTeXsugar
+HOL-Library: theory HOL-Library.Lattice_Constructions
+HOL-Library: theory HOL-Library.Omega_Words_Fun
+HOL-Library: theory HOL-Library.ListVector
+HOL-Library: theory HOL-Library.List_Lenlexorder
+HOL-Library: theory HOL-Library.LaTeXsugar 100% (0.330s cumulated time)
+HOL-Library: theory HOL-Library.List_Lexorder
+HOL-Library: theory HOL-Library.Mapping
+HOL-Library: theory HOL-Library.Monad_Syntax
+HOL-Library: theory HOL-Library.State_Monad
+HOL-Library: theory HOL-Library.Monad_Syntax 100% (0.224s cumulated time)
+HOL-Library: command "local_setup" running for 21.992s (line 155 of theory "HOL-Library.Code_Abstract_Char")
+HOL-Library: theory HOL-Library.More_List
+HOL-Library: theory HOL-Library.AList_Mapping
+HOL-Library: theory HOL-Library.NList
+HOL-Library: theory HOL-Library.Poly_Mapping
+HOL-Library: theory HOL-Library.Nat_Bijection
+HOL-Library: theory HOL-Library.Old_Datatype
+HOL-Library: command "local_setup" running for 24.007s (line 155 of theory "HOL-Library.Code_Abstract_Char")
+HOL-Library: theory HOL-Library.Stream
+HOL-Library: command "local_setup" running for 26.035s (line 155 of theory "HOL-Library.Code_Abstract_Char")
+HOL-Library: theory HOL-Library.Old_Recdef
+HOL-Library: theory HOL-Library.Open_State_Syntax
+HOL-Library: command "local_setup" running for 28.068s (line 155 of theory "HOL-Library.Code_Abstract_Char")
+HOL-Library: theory HOL-Library.Option_ord
+HOL-Library: theory HOL-Library.Parallel
+HOL-Library: theory HOL-Library.Pattern_Aliases
+HOL-Library: theory HOL-Library.Phantom_Type
+HOL-Library: theory HOL-Library.Power_By_Squaring
+HOL-Library: theory HOL-Library.Predicate_Compile_Alternative_Defs
+HOL-Library: theory HOL-Library.Preorder
+HOL-Library: theory HOL-Library.Product_Lexorder
+HOL-Library: theory HOL-Library.Predicate_Compile_Quickcheck
+HOL-Library: theory HOL-Library.Product_Plus
+HOL-Library: theory HOL-Library.Cardinality
+HOL-Library: theory HOL-Library.Product_Order
+HOL-Library: theory HOL-Library.Quotient_Syntax
+HOL-Library: theory HOL-Library.Quotient_Option
+HOL-Library: theory HOL-Library.Quotient_Product
+HOL-Library: theory HOL-Library.Quotient_Set
+HOL-Library: theory HOL-Library.Finite_Lattice
+HOL-Library: theory HOL-Library.Quotient_List
+HOL-Library: theory HOL-Library.Open_State_Syntax 100% (0.088s cumulated time)
+HOL-Library: theory HOL-Library.Quotient_Syntax 100% (0.038s cumulated time)
+HOL-Library: theory HOL-Library.Predicate_Compile_Quickcheck 100% (0.358s cumulated time)
+HOL-Library: command "local_setup" running for 30.077s (line 155 of theory "HOL-Library.Code_Abstract_Char")
+HOL-Library: theory HOL-Library.Quotient_Sum
+HOL-Library: theory HOL-Library.Code_Cardinality
+HOL-Library: theory HOL-Library.Numeral_Type
+HOL-Library: theory HOL-Library.Quotient_Type
+HOL-Library: theory HOL-Library.RBT_Impl
+HOL-Library: theory HOL-Library.Type_Length
+HOL-Library: theory HOL-Library.Saturated
+HOL-Library: theory HOL-Library.Word
+HOL-Library: command "local_setup" running for 32.085s (line 155 of theory "HOL-Library.Code_Abstract_Char")
+HOL-Library: theory HOL-Library.Realizers
+HOL-Library: theory HOL-Library.Reflection
+HOL-Library: theory HOL-Library.Refute
+HOL-Library: theory HOL-Library.Reflection 100% (0.192s cumulated time)
+HOL-Library: theory HOL-Library.Realizers 100% (0.692s cumulated time)
+HOL-Library: command "local_setup" running for 34.086s (line 155 of theory "HOL-Library.Code_Abstract_Char")
+HOL-Library: theory HOL-Library.Rewrite
+HOL-Library: theory HOL-Library.Refute 100% (0.987s cumulated time)
+HOL-Library: command "local_setup" running for 36.092s (line 155 of theory "HOL-Library.Code_Abstract_Char")
+HOL-Library: theory HOL-Library.Set_Algebras
+HOL-Library: theory HOL-Library.Signed_Division
+HOL-Library: theory HOL-Library.Sorting_Algorithms
+HOL-Library: theory HOL-Library.Sublist
+HOL-Library: theory HOL-Library.Suc_Notation
+HOL-Library: theory HOL-Library.Time_Commands
+HOL-Library: theory HOL-Library.Time_Functions
+HOL-Library: theory HOL-Library.Time_Commands 100% (0.442s cumulated time)
+HOL-Library: theory HOL-Library.Suc_Notation 100% (0.110s cumulated time)
+HOL-Library: theory HOL-Library.Time_Manual
+HOL-Library: theory HOL-Library.Prefix_Order
+HOL-Library: theory HOL-Library.Subseq_Order
+HOL-Library: theory HOL-Library.Transitive_Closure_Table
+HOL-Library: theory HOL-Library.Tree
+HOL-Library: theory HOL-Library.Uprod
+HOL-Library: theory HOL-Library.While_Combinator
+HOL-Library: theory HOL-Library.Bourbaki_Witt_Fixpoint
+HOL-Library: theory HOL-Library.Z2
+HOL-Library: theory HOL-Library.Tree_Multiset
+HOL-Library: theory HOL-Library.Countable
+HOL-Library: theory HOL-Library.Code_Real_Approx_By_Float
+HOL-Library: theory HOL-Library.Complex_Order
+HOL-Library: theory HOL-Library.Diagonal_Subsequence
+HOL-Library: theory HOL-Library.Discrete_Functions
+HOL-Library: theory HOL-Library.Going_To_Filter
+HOL-Library: theory HOL-Library.Indicator_Function
+HOL-Library: theory HOL-Library.Infinite_Typeclass
+HOL-Library: theory HOL-Library.Countable_Set
+HOL-Library: theory HOL-Library.FSet
+HOL-Library: theory HOL-Library.Landau_Symbols
+HOL-Library: theory HOL-Library.Countable_Complete_Lattices
+HOL-Library: theory HOL-Library.Countable_Set_Type
+HOL-Library: theory HOL-Library.Equipollence
+HOL-Library: theory HOL-Library.Ramsey
+HOL-Library: theory HOL-Library.Set_Idioms
+HOL-Library: theory HOL-Library.Finite_Map
+HOL-Library: theory HOL-Library.Lattice_Algebras
+HOL-Library: theory HOL-Library.Liminf_Limsup
+HOL-Library: theory HOL-Library.Log_Nat
+HOL-Library: theory HOL-Library.Lub_Glb
+HOL-Library: theory HOL-Library.Nonpos_Ints
+HOL-Library: theory HOL-Library.OptionalSugar
+HOL-Library: theory HOL-Library.OptionalSugar 100% (0.400s cumulated time)
+HOL-Library: theory HOL-Library.Order_Continuity
+HOL-Library: theory HOL-Library.Extended_Nat
+HOL-Library: theory HOL-Library.Extended_Real
+HOL-Library: theory HOL-Library.Interval
+HOL-Library: theory HOL-Library.Float
+HOL-Library: theory HOL-Library.Extended_Nonnegative_Real
+HOL-Library: theory HOL-Library.Disjoint_FSets
+HOL-Library: theory HOL-Library.Linear_Temporal_Logic_on_Streams
+HOL-Library: theory HOL-Library.Code_Target_Numeral_Float
+HOL-Library: theory HOL-Library.Interval_Float
+HOL-Library: theory HOL-Library.Periodic_Fun
+HOL-Library: theory HOL-Library.Quadratic_Discriminant
+HOL-Library: theory HOL-Library.Real_Mod
+HOL-Library: theory HOL-Library.Sum_of_Squares
+HOL-Library: theory HOL-Library.Tree_Real
+HOL-Library: theory HOL-Library.BNF_Corec 100% (15.032s cumulated time)
+HOL-Library: theory HOL-Library.Case_Converter 100% (0.525s cumulated time)
+HOL-Library: theory HOL-Library.Code_Lazy 100% (0.742s cumulated time)
+HOL-Library: theory HOL-Library.Cancellation 100% (1.676s cumulated time)
+HOL-Library: theory HOL-Library.Library
+HOL-Library: theory HOL-Library.AList 100% (8.988s cumulated time)
+HOL-Library: theory HOL-Library.Sum_of_Squares 100% (4.270s cumulated time)
+HOL-Library: theory HOL-Library.Extended 100% (4.986s cumulated time)
+HOL-Library: theory HOL-Library.Centered_Division 100% (1.945s cumulated time)
+HOL-Library: theory HOL-Library.Char_ord 100% (0.315s cumulated time)
+HOL-Library: theory HOL-Library.DAList 100% (2.572s cumulated time)
+HOL-Library: theory HOL-Library.Code_Abstract_Char 100% (44.798s cumulated time)
+HOL-Library: theory HOL-Library.Code_Abstract_Nat 100% (0.206s cumulated time)
+HOL-Library: theory HOL-Library.Code_Binary_Nat 100% (0.533s cumulated time)
+HOL-Library: theory HOL-Library.Code_Target_Nat 100% (1.750s cumulated time)
+HOL-Library: theory HOL-Library.Code_Test 100% (3.464s cumulated time)
+HOL-Library: theory HOL-Library.Combine_PER 100% (0.513s cumulated time)
+HOL-Library: theory HOL-Library.Code_Target_Int 100% (1.051s cumulated time)
+HOL-Library: theory HOL-Library.Comparator 100% (4.504s cumulated time)
+HOL-Library: theory HOL-Library.Library 100% (15.672s cumulated time)
+HOL-Library: theory HOL-Library.Conditional_Parametricity 100% (1.137s cumulated time)
+HOL-Library: theory HOL-Library.Confluence 100% (0.348s cumulated time)
+HOL-Library: theory HOL-Library.Confluent_Quotient 100% (0.853s cumulated time)
+HOL-Library: theory HOL-Library.RBT
+HOL-Library: theory HOL-Library.RBT_Mapping
+HOL-Library: theory HOL-Library.RBT_Set
+HOL-Library: theory HOL-Library.Multiset 100% (35.125s cumulated time)
+HOL-Library: theory HOL-Library.Dlist 100% (4.247s cumulated time)
+HOL-Library: theory HOL-Library.Debug 100% (0.187s cumulated time)
+HOL-Library: theory HOL-Library.Fun_Lexorder 100% (0.487s cumulated time)
+HOL-Library: theory HOL-Library.DAList_Multiset 100% (4.110s cumulated time)
+HOL-Library: theory HOL-Library.Complete_Partial_Order2 100% (14.431s cumulated time)
+HOL-Library: theory HOL-Library.Dual_Ordered_Lattice 100% (1.452s cumulated time)
+HOL-Library: theory HOL-Library.Function_Algebras 100% (0.667s cumulated time)
+HOL-Library: theory HOL-Library.Function_Division 100% (0.186s cumulated time)
+HOL-Library: theory HOL-Library.Multiset_Order 100% (11.801s cumulated time)
+HOL-Library: theory HOL-Library.FuncSet 100% (9.863s cumulated time)
+HOL-Library: theory HOL-Library.Groups_Big_Fun 100% (6.577s cumulated time)
+HOL-Library: theory HOL-Library.Infinite_Set 100% (4.611s cumulated time)
+HOL-Library: theory HOL-Library.Disjoint_Sets 100% (5.824s cumulated time)
+HOL-Library: theory HOL-Library.IArray 100% (2.111s cumulated time)
+HOL-Library: theory HOL-Library.ListVector 100% (1.026s cumulated time)
+HOL-Library: theory HOL-Library.List_Lenlexorder 100% (0.701s cumulated time)
+HOL-Library: theory HOL-Library.Omega_Words_Fun 100% (3.073s cumulated time)
+HOL-Library: theory HOL-Library.State_Monad 100% (2.443s cumulated time)
+HOL-Library: theory HOL-Library.List_Lexorder 100% (0.556s cumulated time)
+HOL-Library: theory HOL-Library.Nat_Bijection 100% (1.207s cumulated time)
+HOL-Library: theory HOL-Library.Lattice_Constructions 100% (6.231s cumulated time)
+HOL-Library: theory HOL-Library.More_List 100% (1.220s cumulated time)
+HOL-Library: theory HOL-Library.NList 100% (0.395s cumulated time)
+HOL-Library: theory HOL-Library.AList_Mapping 100% (1.631s cumulated time)
+HOL-Library: theory HOL-Library.Old_Datatype 100% (1.547s cumulated time)
+HOL-Library: theory HOL-Library.Mapping 100% (10.701s cumulated time)
+HOL-Library: theory HOL-Library.Old_Recdef 100% (1.396s cumulated time)
+HOL-Library: theory HOL-Library.Stream 100% (3.626s cumulated time)
+HOL-Library: theory HOL-Library.Parallel 100% (0.670s cumulated time)
+HOL-Library: theory HOL-Library.Pattern_Aliases 100% (0.245s cumulated time)
+HOL-Library: theory HOL-Library.Poly_Mapping 100% (9.971s cumulated time)
+HOL-Library: theory HOL-Library.Phantom_Type 100% (0.899s cumulated time)
+HOL-Library: theory HOL-Library.Cardinality 100% (2.197s cumulated time)
+HOL-Library: theory HOL-Library.Power_By_Squaring 100% (0.626s cumulated time)
+HOL-Library: theory HOL-Library.Preorder 100% (0.403s cumulated time)
+HOL-Library: theory HOL-Library.Product_Plus 100% (0.473s cumulated time)
+HOL-Library: theory HOL-Library.Quotient_Set 100% (0.931s cumulated time)
+HOL-Library: theory HOL-Library.Quotient_Product 100% (0.298s cumulated time)
+HOL-Library: theory HOL-Library.Quotient_Option 100% (0.257s cumulated time)
+HOL-Library: theory HOL-Library.Quotient_List 100% (0.702s cumulated time)
+HOL-Library: theory HOL-Library.Product_Order 100% (1.638s cumulated time)
+HOL-Library: theory HOL-Library.Product_Lexorder 100% (0.378s cumulated time)
+HOL-Library: theory HOL-Library.Predicate_Compile_Alternative_Defs 100% (0.642s cumulated time)
+HOL-Library: theory HOL-Library.Code_Cardinality 100% (0.805s cumulated time)
+HOL-Library: theory HOL-Library.Numeral_Type 100% (2.657s cumulated time)
+HOL-Library: theory HOL-Library.Quotient_Sum 100% (0.445s cumulated time)
+HOL-Library: theory HOL-Library.Quotient_Type 100% (0.515s cumulated time)
+HOL-Library: theory HOL-Library.Type_Length 100% (0.939s cumulated time)
+HOL-Library: theory HOL-Library.Saturated 100% (1.263s cumulated time)
+HOL-Library: theory HOL-Library.Finite_Lattice 100% (5.549s cumulated time)
+HOL-Library: theory HOL-Library.Rewrite 100% (1.120s cumulated time)
+HOL-Library: theory HOL-Library.Set_Algebras 100% (2.565s cumulated time)
+HOL-Library: theory HOL-Library.Signed_Division 100% (3.560s cumulated time)
+HOL-Library: theory HOL-Library.Sorting_Algorithms 100% (12.487s cumulated time)
+HOL-Library: theory HOL-Library.Sublist 100% (9.280s cumulated time)
+HOL-Library: theory HOL-Library.Time_Functions 100% (1.906s cumulated time)
+HOL-Library: theory HOL-Library.Transitive_Closure_Table 100% (0.799s cumulated time)
+HOL-Library: theory HOL-Library.Prefix_Order 100% (0.124s cumulated time)
+HOL-Library: theory HOL-Library.Subseq_Order 100% (0.259s cumulated time)
+HOL-Library: theory HOL-Library.Time_Manual 100% (2.842s cumulated time)
+HOL-Library: theory HOL-Library.Uprod 100% (4.144s cumulated time)
+HOL-Library: theory HOL-Library.While_Combinator 100% (3.058s cumulated time)
+HOL-Library: theory HOL-Library.Bourbaki_Witt_Fixpoint 100% (1.503s cumulated time)
+HOL-Library: theory HOL-Library.Diagonal_Subsequence 100% (0.313s cumulated time)
+HOL-Library: theory HOL-Library.Tree 100% (4.927s cumulated time)
+HOL-Library: theory HOL-Library.Tree_Multiset 100% (0.884s cumulated time)
+HOL-Library: theory HOL-Library.Word 100% (41.454s cumulated time)
+HOL-Library: theory HOL-Library.Z2 100% (0.593s cumulated time)
+HOL-Library: theory HOL-Library.Code_Real_Approx_By_Float 100% (0.674s cumulated time)
+HOL-Library: theory HOL-Library.Complex_Order 100% (0.208s cumulated time)
+HOL-Library: theory HOL-Library.Countable 100% (1.872s cumulated time)
+HOL-Library: theory HOL-Library.Discrete_Functions 100% (2.763s cumulated time)
+HOL-Library: theory HOL-Library.Going_To_Filter 100% (0.776s cumulated time)
+HOL-Library: theory HOL-Library.Infinite_Typeclass 100% (0.397s cumulated time)
+HOL-Library: theory HOL-Library.Countable_Set 100% (3.432s cumulated time)
+HOL-Library: theory HOL-Library.Indicator_Function 100% (1.517s cumulated time)
+HOL-Library: theory HOL-Library.Countable_Complete_Lattices 100% (8.952s cumulated time)
+HOL-Library: theory HOL-Library.Landau_Symbols 100% (12.707s cumulated time)
+HOL-Library: theory HOL-Library.Equipollence 100% (10.599s cumulated time)
+HOL-Library: theory HOL-Library.FSet 100% (14.650s cumulated time)
+HOL-Library: theory HOL-Library.Set_Idioms 100% (10.624s cumulated time)
+HOL-Library: theory HOL-Library.Countable_Set_Type 100% (6.212s cumulated time)
+HOL-Library: theory HOL-Library.Liminf_Limsup 100% (3.114s cumulated time)
+HOL-Library: theory HOL-Library.Log_Nat 100% (2.522s cumulated time)
+HOL-Library: theory HOL-Library.Lub_Glb 100% (0.575s cumulated time)
+HOL-Library: theory HOL-Library.Nonpos_Ints 100% (1.492s cumulated time)
+HOL-Library: theory HOL-Library.Ramsey 100% (20.983s cumulated time)
+HOL-Library: theory HOL-Library.Order_Continuity 100% (1.443s cumulated time)
+HOL-Library: theory HOL-Library.Extended_Nat 100% (2.927s cumulated time)
+HOL-Library: theory HOL-Library.Lattice_Algebras 100% (9.897s cumulated time)
+HOL-Library: theory HOL-Library.Interval 100% (32.548s cumulated time)
+HOL-Library: theory HOL-Library.Extended_Real 100% (26.306s cumulated time)
+HOL-Library: theory HOL-Library.Finite_Map 100% (21.174s cumulated time)
+HOL-Library: theory HOL-Library.Disjoint_FSets 100% (0.710s cumulated time)
+HOL-Library: theory HOL-Library.Float 100% (18.053s cumulated time)
+HOL-Library: theory HOL-Library.Periodic_Fun 100% (1.127s cumulated time)
+HOL-Library: theory HOL-Library.Quadratic_Discriminant 100% (0.627s cumulated time)
+HOL-Library: theory HOL-Library.Code_Target_Numeral_Float 100% (0.487s cumulated time)
+HOL-Library: theory HOL-Library.Extended_Nonnegative_Real 100% (19.239s cumulated time)
+HOL-Library: theory HOL-Library.Interval_Float 100% (5.288s cumulated time)
+HOL-Library: theory HOL-Library.Linear_Temporal_Logic_on_Streams 100% (4.993s cumulated time)
+HOL-Library: theory HOL-Library.Real_Mod 100% (2.043s cumulated time)
+HOL-Library: theory HOL-Library.Tree_Real 100% (1.443s cumulated time)
+HOL-Library: theory HOL-Library.RBT 100% (1.030s cumulated time)
+HOL-Library: theory HOL-Library.RBT_Mapping 100% (0.672s cumulated time)
+HOL-Library: theory HOL-Library.Option_ord 100% (3.664s cumulated time)
+HOL-Library: theory HOL-Library.RBT_Impl 100% (245.954s cumulated time)
+HOL-Library: theory HOL-Library.RBT_Set 100% (2.418s cumulated time)
+Timing HOL-Library (4 threads, 265.365s elapsed time, 724.171s cpu time, 31.849s GC time, factor 2.73)
+Finished HOL-Library (0:04:53 elapsed time, 0:12:52 cpu time, factor 2.63)
 Running PIR_Standalone ...
 PIR_Standalone: theory PIR_Standalone.PIR_Framework
 PIR_Standalone: theory PIR_Standalone.PIR
-PIR_Standalone: theory PIR_Standalone.PIR_Framework 100% (2.604s cumulated time)
-PIR_Standalone: theory PIR_Standalone.PIR 100% (6.624s cumulated time)
-Timing PIR_Standalone (2 threads, 5.785s elapsed time, 7.438s cpu time, 0.250s GC time, factor 1.29)
-Finished PIR_Standalone (0:00:14 elapsed time)
+PIR_Standalone: theory PIR_Standalone.PIR_Items
+PIR_Standalone: theory PIR_Standalone.PIR_Framework 100% (0.750s cumulated time)
+PIR_Standalone: theory PIR_Standalone.PIR 100% (3.830s cumulated time)
+PIR_Standalone: theory PIR_Standalone.PIR_Leases
+PIR_Standalone: theory PIR_Standalone.PIR_Schedule
+PIR_Standalone: theory PIR_Standalone.PIR_Space
+PIR_Standalone: theory PIR_Standalone.PIR_Items 100% (4.212s cumulated time)
+PIR_Standalone: theory PIR_Standalone.PIR_Leases 100% (3.972s cumulated time)
+PIR_Standalone: theory PIR_Standalone.PIR_Schedule 100% (3.335s cumulated time)
+PIR_Standalone: theory PIR_Standalone.PIR_Check
+PIR_Standalone: theory PIR_Standalone.PIR_Space 100% (8.572s cumulated time)
+PIR_Standalone: theory PIR_Standalone.PIR_Check 100% (0.477s cumulated time)
+Timing PIR_Standalone (4 threads, 9.704s elapsed time, 22.476s cpu time, 1.790s GC time, factor 2.32)
+Finished PIR_Standalone (0:00:11 elapsed time, 0:00:23 cpu time, factor 2.15)
 
-Finished at Wed Dec 16 09:18:58 GMT+1 2026
-0:00:43 elapsed time
+Finished at Sat Jan 2 13:23:33 GMT 2027
+0:05:15 elapsed time, 0:13:16 cpu time, factor 2.53

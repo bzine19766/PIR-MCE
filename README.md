@@ -25,7 +25,7 @@ Oum El Bouaghi) and **Jim Woodcock** (University of York).
       test.py       exactness tests against brute force / networkx
       test_faults.py      exactness when the coordinator or workers crash or freeze
       ft_state_sweep.py   cost of saving the coordinator's state, recovery times
-    isabelle/   self-contained Isabelle/HOL proof session PIR_Standalone (PIR_Framework.thy, PIR.thy) — checks under Isabelle2025-2, HOL-Library only
+    isabelle/   self-contained Isabelle/HOL proof session PIR_Standalone (theories and their contents: isabelle/README.md) — checks under Isabelle2025-2, HOL-Library only
     results/    runs.jsonl, and results/cluster_constantine/ (16-core raw data); results/README.md says which data and script make each table
     gpu/        CUDA/CuPy GPU prototype for Keller-4 (related work, not part of the CPU paper)
     legacy/     earlier single-file prototypes, kept for reference
@@ -52,10 +52,12 @@ The session depends only on the Isabelle2025-2 distribution (HOL-Library); build
 ## What is machine-checked
 | result of the paper | status |
 |---|---|
-| each maximal clique reported exactly once | machine-checked for a pool that splits a configuration into all its children, or evaluates it whole, in any order, for runs that have ended; on paper for divisible items |
-| schedule invariance | paper proof only |
-| fault tolerance (leases) | paper proof only |
-| bounds on configurations, time and pending work | paper proof only |
+| each maximal clique reported exactly once; every execution ends | machine-checked for items and the five rules, with any pivots, divisions and order |
+| schedule invariance | machine-checked for a fixed strategy |
+| fault tolerance (leases) | machine-checked: safety always; termination with finitely many revocations and the stated progress assumption |
+| branch budget, number of configurations | machine-checked |
+| pending work, newest first | machine-checked; the bound on the number of items needs a division to give one fragment away |
+| time, parallel time, pending work oldest first | paper proof only |
 
 `isabelle/README.md` maps each lemma to its Isabelle name. No theorem is about the C++ program.
 
