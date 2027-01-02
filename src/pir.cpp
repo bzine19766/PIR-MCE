@@ -8,7 +8,10 @@
 //         the roots and ParTTT (Alg. 3: parallel loop over ext at every call)
 //   eager / bfs  all children at once, LIFO / FIFO pool                        [space]
 //   sim   discrete-event simulation of p virtual workers running pir (or root)
-//   dist  coordinator + p worker processes, no shared memory; --kill k
+//   dist  coordinator + p worker processes, no shared memory; --kill k, --hang k (fault injection)
+//   coord / worker   the same coordinator and workers over TCP, for several machines
+//         dist and coord: --state f  save the coordinator's state every --save s seconds, continue with --resume 1;
+//         --timeout s  take a lease back from a worker that has not answered
 //   ckpt / resume   checkpoint a pir run after --budget configurations / resume it
 #include <algorithm>
 #include <array>
@@ -31,6 +34,9 @@
 #include <vector>
 #include <sys/resource.h>
 #include <sys/wait.h>
+#include <sys/prctl.h>
+#include <fcntl.h>
+#include <errno.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -271,16 +277,43 @@ static void dec(const char*&p,Item&t){u32 hd[4];memcpy(hd,p,16);p+=16;memcpy(&t.
 // ---------- shared-nothing execution: leases ----------------------------------------------
 // A lease is either a range of roots or a list of items; a worker evaluates it for at most q
 // configurations and answers (statistics, residual items, first unprocessed root). The coordinator
-// commits the answer atomically; a lease whose worker dies is issued again.
-struct Lease{ int r0=0,r1=0; vector<Item> items; };
+// commits an answer in one step, in one thread: the statistics go to A and the residual work to the pool W.
+//
+// Coordinator failure. (W, leased items, A) is saved as one file every --save seconds, between two commits.
+//   A leased item is saved as pending. What was committed after the last save is lost from A and from W
+//   together, so a resumed coordinator computes it again and counts it once.
+// Worker failure. A worker that disconnects, or that has not answered --timeout seconds after its lease was
+//   sent, loses the lease, which is issued again. Every lease has a fresh (run, seq) number, and an answer is
+//   committed only if it carries the number of the lease its sender still holds: a late, repeated or
+//   previous-run answer is discarded. A lease that timed out gets twice the time at its next issue, so a
+//   timeout that is too short costs work but cannot stop the run from ending.
+struct Lease{ int r0=0,r1=0; vector<Item> items; int tries=0; };
+struct LeaseId{ u64 run=0,seq=0; bool operator==(const LeaseId&o)const{return run==o.run&&seq==o.seq;} };
+static const u64 BYE=0,REJECT=~0ULL; // seq values that are not leases
+static const char WIRE[9]="PIRWIRE1",STATE[9]="PIRSTAT1";
 static bool wr(int fd,const void*p,size_t n){const char*c=(const char*)p;while(n){ssize_t k=send(fd,c,n,MSG_NOSIGNAL);if(k<=0){if(k<0&&errno==EINTR)continue;return false;}c+=k;n-=k;}return true;}
 static bool rd(int fd,void*p,size_t n){char*c=(char*)p;while(n){ssize_t k=read(fd,c,n);if(k<=0){if(k<0&&errno==EINTR)continue;return false;}c+=k;n-=k;}return true;}
-static bool sendMsg(int fd,const string&s){u64 n=s.size();return wr(fd,&n,8)&&wr(fd,s.data(),n);} 
-static bool recvMsg(int fd,string&s){u64 n;if(!rd(fd,&n,8))return false;s.resize(n);return rd(fd,&s[0],n);} 
-static string encLease(const Lease&l){string s;u32 h[3]={(u32)l.r0,(u32)l.r1,(u32)l.items.size()};put(s,h,12);for(auto&t:l.items)enc(s,t);return s;}
-static Lease decLease(const string&m){Lease l;u32 h[3];memcpy(h,m.data(),12);l.r0=h[0];l.r1=h[1];l.items.resize(h[2]);const char*p=m.data()+12;for(auto&t:l.items)dec(p,t);return l;}
-static void workerProc(const Graph&g,int fd,u64 q,int dieafter=0){ Builder b(g); Local L; AnyMachines A; map<int,shared_ptr<Local>> cache; string m; long served=0;
-  while(recvMsg(fd,m)){ Lease l=decLease(m); Stats S; Lease out; out.r0=l.r0; out.r1=l.r1;
+static string frame(const string&s){string r;u64 n=s.size();put(r,&n,8);return r+=s;}
+static bool sendMsg(int fd,const string&s){string f=frame(s);return wr(fd,f.data(),f.size());}
+static bool recvMsg(int fd,string&s){u64 n;if(!rd(fd,&n,8))return false;s.resize(n);return rd(fd,&s[0],n);}
+static void encLease(string&s,const Lease&l){u32 h[3]={(u32)l.r0,(u32)l.r1,(u32)l.items.size()};put(s,h,12);for(auto&t:l.items)enc(s,t);}
+static Lease decLease(const char*&p){Lease l;u32 h[3];memcpy(h,p,12);p+=12;l.r0=h[0];l.r1=h[1];l.items.resize(h[2]);for(auto&t:l.items)dec(p,t);return l;}
+// Items name vertices by position, so both sides, and both runs of a resumed computation, need the same graph and order.
+static u64 graphId(const Graph&g){u64 h=mix(g.n)^mix(g.m+1);for(int v:g.ord)h=mix(h^(u64)v);for(size_t x:g.loff)h=mix(h^x);for(int v:g.later)h=mix(h^(u64)v);return h;}
+static string hello(u64 gid){string s(WIRE,8);u64 z=sizeof(Stats);put(s,&gid,8);put(s,&z,8);return s;}
+
+// ---------- worker ---------------------------------------------------------------------------
+// Fault injection for the tests: dieafter/hangafter k: crash / freeze at the k-th lease; hangfor s: thaw after s
+// seconds (0: never); hangpart: freeze in the middle of sending the answer; replay: send every answer twice and the
+// previous connection's answer first on a new connection.
+struct Inject{ int dieafter=0,hangafter=0,hangpart=0,replay=0; double hangfor=0; long got=0,served=0; string last; };
+enum Served{LOST,FINISHED,REJECTED};
+static Served serve(const Graph&g,int fd,u64 q,Inject&J){ Builder b(g); Local L; AnyMachines A; map<int,shared_ptr<Local>> cache; string m;
+  auto hang=[&]{ if(J.hangfor>0)usleep((useconds_t)(J.hangfor*1e6)); else for(;;)pause(); };
+  if(J.replay&&!J.last.empty()&&!sendMsg(fd,J.last))return LOST;
+  while(recvMsg(fd,m)){ LeaseId id; memcpy(&id,m.data(),sizeof id); if(id.seq==BYE)return FINISHED; if(id.seq==REJECT)return REJECTED;
+    const char*mp=m.data()+sizeof id; Lease l=decLease(mp); Stats S; Lease out; out.r0=l.r0; out.r1=l.r1;
+    bool hangs=J.hangafter&&++J.got==J.hangafter; if(hangs&&!J.hangpart)hang();
     auto go=[&](auto&M){while(!M.st.empty()){M.step(); if(S.configs>=q){M.dump(out.items);return;}}};
     size_t i=0; for(;i<l.items.size()&&S.configs<q;i++){Item&t=l.items[i]; auto&c=cache[t.root]; if(!c){ if(cache.size()>64){cache.clear();} auto n=make_shared<Local>();b.build(t.root,*n);cache[t.root]=n;} t.L=cache[t.root];
 #define F(w) {auto&M=A.get<w>();M.S=&S;M.startItem(t);go(M);}
@@ -291,51 +324,112 @@ static void workerProc(const Graph&g,int fd,u64 q,int dieafter=0){ Builder b(g);
 #define F(w) {auto&M=A.get<w>();M.S=&S;M.own.reset();M.startRoot(L);go(M);}
       DISPATCH(L.W,F)
 #undef F
-    } string r; put(r,&S,sizeof S); r+=encLease(out); if(!sendMsg(fd,r))break; if(dieafter&&++served>=dieafter)_exit(137); } _exit(0); }
-static Stats runDist(const Graph&g,int p,u64 q,int kills,u64&leases,u64&bytes,u64&reissued,u64&lostcfg,u64&maxpool,int chunk){
-  deque<Lease> pool; for(int i=0;i<g.n;i+=chunk){Lease l;l.r0=i;l.r1=min(g.n,i+chunk);pool.push_back(l);} 
-  struct Wk{int fd=-1;pid_t pid=0;bool busy=false;Lease l;bool doomed=false;}; vector<Wk> w(p); Stats S; leases=bytes=reissued=lostcfg=maxpool=0; 
-  auto spawn=[&](Wk&k){int sv[2]; if(socketpair(AF_UNIX,SOCK_STREAM,0,sv))die("socketpair"); pid_t c=fork(); if(!c){close(sv[0]);for(auto&x:w)if(x.fd>=0)close(x.fd);workerProc(g,sv[1],q);} close(sv[1]);k.fd=sv[0];k.pid=c;k.busy=false;};
-  for(auto&k:w)spawn(k); u64 done=0; int killed=0; 
-  for(;;){ for(auto&k:w)if(!k.busy&&!pool.empty()){k.l=move(pool.front());pool.pop_front();string m=encLease(k.l);bytes+=m.size()+8;leases++;k.busy=true; sendMsg(k.fd,m); if(killed<kills&&leases%7==3){kill(k.pid,SIGKILL);killed++;} }
-    bool any=false;for(auto&k:w)any|=k.busy; if(!any&&pool.empty())break; 
-    vector<pollfd> pf; vector<int> ix; for(int i=0;i<p;i++)if(w[i].busy){pf.push_back({w[i].fd,POLLIN,0});ix.push_back(i);} poll(pf.data(),pf.size(),-1);
-    for(size_t j=0;j<pf.size();j++)if(pf[j].revents){Wk&k=w[ix[j]];string r; if(!recvMsg(k.fd,r)){ // worker died: re-issue the lease
-          close(k.fd);k.fd=-1;waitpid(k.pid,0,0);pool.push_front(move(k.l));reissued++;spawn(k);continue;}
-        bytes+=r.size()+8; Stats x;memcpy(&x,r.data(),sizeof x);S.add(x);done++; Lease o=decLease(r.substr(sizeof x)); k.busy=false; 
-        // residual roots and residual items go back as separate leases; items are spread so idle workers get them
-        if(o.r0<o.r1){Lease a;a.r0=o.r0;a.r1=o.r1;pool.push_back(a);} for(auto&t:o.items){Lease a;a.items.push_back(move(t));pool.push_front(move(a));} if(pool.size()>maxpool)maxpool=pool.size(); } }
-  for(auto&k:w){close(k.fd);waitpid(k.pid,0,0);} S.divisions=done; return S; }
-// ---------- genuine multi-node: TCP coordinator + worker -----------------------------------
-// Same lease protocol as runDist, but workers are separate processes on other hosts that
-// connect over TCP. A worker that disconnects (crash, --dieafter, lost node) has its lease
-// re-issued to a survivor. The graph lives on the shared filesystem and is read by every party.
-static Stats runCoordTCP(const Graph&g,int nworkers,int port,u64 q,int chunk,u64&leases,u64&bytes,u64&reissued,u64&maxpool,int&crashes){
-  int ls=socket(AF_INET,SOCK_STREAM,0); if(ls<0)die("socket"); int one=1; setsockopt(ls,SOL_SOCKET,SO_REUSEADDR,&one,sizeof one);
-  sockaddr_in a{}; a.sin_family=AF_INET; a.sin_addr.s_addr=INADDR_ANY; a.sin_port=htons(port);
-  if(bind(ls,(sockaddr*)&a,sizeof a))die("bind"); if(listen(ls,nworkers+8))die("listen");
-  struct Wk{int fd=-1;bool busy=false,alive=true;Lease l;}; vector<Wk> w(nworkers);
-  for(int i=0;i<nworkers;i++){int fd=accept(ls,0,0); if(fd<0)die("accept"); setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&one,sizeof one); w[i].fd=fd;} close(ls);
-  deque<Lease> pool; for(int i=0;i<g.n;i+=chunk){Lease l;l.r0=i;l.r1=min(g.n,i+chunk);pool.push_back(l);}
-  Stats S; leases=bytes=reissued=maxpool=0; crashes=0; u64 done=0;
-  for(;;){
-    for(auto&k:w) if(k.alive&&!k.busy&&!pool.empty()){k.l=move(pool.front());pool.pop_front();string m=encLease(k.l);bytes+=m.size()+8;leases++;k.busy=true;
-        if(!sendMsg(k.fd,m)){k.alive=false;k.busy=false;close(k.fd);k.fd=-1;pool.push_front(move(k.l));reissued++;crashes++;}}
-    bool anyBusy=false,anyAlive=false; for(auto&k:w){anyBusy|=k.busy;anyAlive|=k.alive;}
-    if(!anyBusy&&pool.empty())break; if(!pool.empty()&&!anyAlive)die("all workers lost with work remaining"); if(!anyBusy)continue;
-    vector<pollfd> pf; vector<int> ix; for(int i=0;i<nworkers;i++)if(w[i].busy){pf.push_back({w[i].fd,POLLIN,0});ix.push_back(i);} poll(pf.data(),pf.size(),-1);
-    for(size_t j=0;j<pf.size();j++)if(pf[j].revents){Wk&k=w[ix[j]]; string r;
-        if(!recvMsg(k.fd,r)){close(k.fd);k.fd=-1;k.alive=false;k.busy=false;pool.push_front(move(k.l));reissued++;crashes++;continue;}
-        bytes+=r.size()+8; Stats x;memcpy(&x,r.data(),sizeof x);S.add(x);done++; Lease o=decLease(r.substr(sizeof x)); k.busy=false;
-        if(o.r0<o.r1){Lease b;b.r0=o.r0;b.r1=o.r1;pool.push_back(b);} for(auto&t:o.items){Lease b;b.items.push_back(move(t));pool.push_front(move(b));} if(pool.size()>maxpool)maxpool=pool.size(); } }
-  for(auto&k:w)if(k.fd>=0)close(k.fd); S.divisions=done; return S; }
-static void runWorkerTCP(const Graph&g,const string&host,int port,u64 q,int dieafter){
-  int fd=socket(AF_INET,SOCK_STREAM,0); if(fd<0)die("socket");
-  sockaddr_in a{}; a.sin_family=AF_INET; a.sin_port=htons(port);
-  hostent* he=gethostbyname(host.c_str()); if(!he)die("gethostbyname "+host); memcpy(&a.sin_addr,he->h_addr,he->h_length);
-  for(int tries=0;;tries++){ if(connect(fd,(sockaddr*)&a,sizeof a)==0)break; if(tries>=600)die("connect "+host); usleep(100000);} // wait up to 60s for the coordinator
-  int one=1; setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&one,sizeof one); // header and body are two sends: without this Nagle + delayed ACK adds ~40 ms per message
-  workerProc(g,fd,q,dieafter); }
+    }
+    string r; put(r,&id,sizeof id); put(r,&S,sizeof S); encLease(r,out);
+    if(hangs&&J.hangpart){string f=frame(r);size_t h=f.size()/2;if(!wr(fd,f.data(),h))return LOST;hang();if(!wr(fd,f.data()+h,f.size()-h))return LOST;}
+    else if(!sendMsg(fd,r))return LOST;
+    if(J.replay){J.last=r;if(!sendMsg(fd,r))return LOST;}
+    if(J.dieafter&&++J.served>=J.dieafter)_exit(137); }
+  return LOST; }
+
+// ---------- coordinator ------------------------------------------------------------------------
+struct FT{ string state; bool resume=false; double save=10,timeout=60,wait=60,grace=60; // seconds
+  long crashCommit=0,crashSave=0; int crashStage=0; };  // fault injection: SIGKILL itself after k commits / in the k-th save (1 half written, 2 before the rename, 3 after it)
+struct Coord{ const Graph&g; u64 q; int p; FT ft; bool tcp; int ls=-1; int kills=0,hangs=0;
+  enum St{HELLO,IDLE,BUSY,SUSPECT,GONE};
+  struct Wk{int fd=-1; pid_t pid=0; St st=IDLE; Lease l; LeaseId id; double deadline=0; string in,out; size_t sent=0; u64 gen=0;}; // gen: tells a new connection from an old one with the same descriptor
+ 
+  deque<Lease> pool; deque<Wk> w; Stats S; u64 gid=0,run=0,seq=0,done=0;
+  u64 leases=0,bytes=0,reissued=0,maxpool=0,crashes=0,hung=0,late=0,stale=0,saves=0,saveErr=0,stateBytes=0,joined=0; int resumed=0; u64 resumedCommits=0,gens=0; double tSave=0,tWait=0,maxSave=0;
+  Coord(const Graph&g,int p,u64 q,const FT&ft,bool tcp):g(g),q(q),p(p),ft(ft),tcp(tcp){
+    if(tcp||!ft.state.empty())gid=graphId(g);
+    FILE*f=fopen("/dev/urandom","rb"); if(!f||fread(&run,8,1,f)!=1)die("urandom"); fclose(f); }
+  // ----- saved state: magic, length, checksum, then graph, number of commits, A, and the pool with the leased work first
+  static u64 checksum(const char*p,size_t n){u64 h=n;for(size_t i=0;i<n;i+=8){u64 x=0;memcpy(&x,p+i,min<size_t>(8,n-i));h=mix(h^x);}return h;}
+  string encState()const{ string b; u64 z=sizeof(Stats),k=pool.size(); for(auto&x:w)k+=x.st==BUSY; put(b,&gid,8);put(b,&z,8);put(b,&done,8);put(b,&S,sizeof S);put(b,&k,8);
+    for(auto&x:w)if(x.st==BUSY)encLease(b,x.l); for(auto&l:pool)encLease(b,l);
+    string s(STATE,8); u64 h[2]={b.size(),checksum(b.data(),b.size())}; put(s,h,16); return s+=b; }
+  // The new state is complete on disk before it takes the name of the old one: a crash at any point leaves one of the two.
+  bool save(){ double t=now(); string s=encState(); char host[128]="";gethostname(host,127); string tmp=ft.state+"."+host+"."+to_string(getpid())+".tmp"; saves++; bool inj=(long)saves==ft.crashSave;
+    auto crash=[&](int stage){if(inj&&ft.crashStage==stage)kill(getpid(),SIGKILL);};
+    int fd=open(tmp.c_str(),O_CREAT|O_TRUNC|O_WRONLY|O_CLOEXEC,0644); bool ok=fd>=0;
+    size_t i=0; while(ok&&i<s.size()){size_t n=s.size()-i; if(inj&&ft.crashStage==1){if(i)crash(1);n=s.size()/2;} ssize_t k=write(fd,s.data()+i,n); if(k<0){if(errno==EINTR)continue;ok=false;}else i+=k;}
+    if(fd>=0){ok=ok&&fsync(fd)==0; ok=close(fd)==0&&ok;} crash(2);
+    ok=ok&&rename(tmp.c_str(),ft.state.c_str())==0; crash(3);
+    if(ok){size_t j=ft.state.rfind('/');string d=j==string::npos?".":ft.state.substr(0,j+1);int dd=open(d.c_str(),O_RDONLY|O_DIRECTORY|O_CLOEXEC);if(dd>=0){fsync(dd);close(dd);}}
+    else {saveErr++;fprintf(stderr,"warning: cannot save the state to %s: %s (the previous one is kept)\n",ft.state.c_str(),strerror(errno));unlink(tmp.c_str());}
+    stateBytes=max<u64>(stateBytes,s.size()); double dt=now()-t; tSave+=dt; maxSave=max(maxSave,dt); return ok; }
+  void loadState(){ FILE*f=fopen(ft.state.c_str(),"rb"); if(!f)die("cannot open "+ft.state); string s; char c[65536]; size_t k; while((k=fread(c,1,sizeof c,f))>0)s.append(c,k); fclose(f);
+    u64 h[2]; if(s.size()<24||memcmp(s.data(),STATE,8))die(ft.state+" is not a saved state"); memcpy(h,s.data()+8,16);
+    if(h[0]!=s.size()-24||h[1]!=checksum(s.data()+24,s.size()-24))die(ft.state+" is damaged");
+    const char*p=s.data()+24; u64 a[3],n; memcpy(a,p,24);p+=24; if(a[0]!=gid)die(ft.state+" belongs to another graph or vertex order"); if(a[1]!=sizeof S)die(ft.state+" was written by another version");
+    done=a[2]; memcpy(&S,p,sizeof S);p+=sizeof S; memcpy(&n,p,8);p+=8; pool.clear(); for(u64 i=0;i<n;i++)pool.push_back(decLease(p)); resumed=1; resumedCommits=done; }
+  // ----- connections
+  void spawn(Wk&k){ int sv[2]; if(socketpair(AF_UNIX,SOCK_STREAM,0,sv))die("socketpair"); pid_t me=getpid(),c=fork(); if(c<0)die("fork");
+    if(!c){ prctl(PR_SET_PDEATHSIG,SIGKILL); if(getppid()!=me)_exit(1); close(sv[0]); for(auto&x:w)if(x.fd>=0)close(x.fd); Inject J; serve(g,sv[1],q,J); _exit(0); }
+    close(sv[1]); k=Wk(); k.gen=++gens; k.fd=sv[0]; k.pid=c; fcntl(k.fd,F_SETFL,O_NONBLOCK); joined++; }
+  // the worker holding this connection is lost: nothing it sent is used unless it was already committed
+  void drop(Wk&k){ if(k.st==BUSY){pool.push_front(move(k.l));reissued++;} close(k.fd); k.fd=-1; k.st=GONE; if(!tcp){kill(k.pid,SIGKILL);waitpid(k.pid,0,0);spawn(k);} }
+  void flush(Wk&k){ while(k.sent<k.out.size()){ssize_t n=send(k.fd,k.out.data()+k.sent,k.out.size()-k.sent,MSG_NOSIGNAL|MSG_DONTWAIT); if(n<0){if(errno==EINTR)continue; if(errno!=EAGAIN&&errno!=EWOULDBLOCK){crashes++;drop(k);} return;} k.sent+=n;} k.out.clear();k.sent=0; }
+  void note(Wk&k,u64 what){string s;LeaseId i{run,what};put(s,&i,sizeof i);k.out+=frame(s);flush(k);}
+  void issue(Wk&k){ k.l=move(pool.front());pool.pop_front(); k.id={run,++seq}; string m;put(m,&k.id,sizeof k.id);encLease(m,k.l); bytes+=m.size()+8; leases++; k.st=BUSY; k.deadline=ft.timeout>0?now()+ft.timeout*(double)(1ULL<<min(k.l.tries,30)):1e300; k.out+=frame(m); pid_t pid=k.pid; flush(k);
+    if(!tcp&&k.st==BUSY){ if(kills>0&&leases%7==3){kill(pid,SIGKILL);kills--;} else if(hangs>0&&leases%7==5){kill(pid,SIGSTOP);hangs--;} } }
+  // one complete message from k
+  void message(Wk&k,const char*p,size_t n){
+    if(k.st==HELLO){ string h=hello(gid); if(n==h.size()&&!memcmp(p,h.data(),n)){k.st=IDLE;joined++;} else {fprintf(stderr,"warning: refused a worker with another graph, order or version\n");note(k,REJECT);if(k.st!=GONE)drop(k);} return; }
+    LeaseId id; if(n<sizeof id+sizeof(Stats)+12){crashes++;drop(k);return;} memcpy(&id,p,sizeof id); bytes+=n+8;
+    if(!(id==k.id)||k.st==IDLE){stale++;return;}                 // answer to a lease this connection does not hold
+    if(k.st==SUSPECT){late++;k.st=IDLE;return;}                  // its lease was given to someone else: discard, but the worker is back
+    p+=sizeof id; Stats x;memcpy(&x,p,sizeof x);p+=sizeof x; Lease o=decLease(p);
+    S.add(x); done++; k.st=IDLE; k.l=Lease();
+    // residual roots and residual items go back as separate leases; items are spread so idle workers get them
+    if(o.r0<o.r1){Lease a;a.r0=o.r0;a.r1=o.r1;pool.push_back(a);} for(auto&t:o.items){Lease a;a.items.push_back(move(t));pool.push_front(move(a));} if(pool.size()>maxpool)maxpool=pool.size();
+    if((long)done==ft.crashCommit)kill(getpid(),SIGKILL); }
+  void readable(Wk&k){ bool eof=false; char c[65536]; for(;;){ssize_t n=recv(k.fd,c,sizeof c,MSG_DONTWAIT); if(n>0){k.in.append(c,n);if(k.st==HELLO)break;continue;} if(n<0&&errno==EINTR)continue; eof=n==0||(errno!=EAGAIN&&errno!=EWOULDBLOCK); break;}
+    u64 gen=k.gen; size_t i=0; while(k.in.size()-i>=8){u64 n;memcpy(&n,k.in.data()+i,8); if(k.st==HELLO&&n>64){drop(k);return;} if(k.in.size()-i-8<n)break; message(k,k.in.data()+i+8,n); if(k.gen!=gen||k.st==GONE)return; i+=8+n;}
+    k.in.erase(0,i); if(eof){if(k.st!=HELLO)crashes++;drop(k);} }
+  static void tune(int fd){ int one=1,idle=15,iv=5,ct=6; setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&one,sizeof one); setsockopt(fd,SOL_SOCKET,SO_KEEPALIVE,&one,sizeof one); setsockopt(fd,IPPROTO_TCP,TCP_KEEPIDLE,&idle,sizeof idle); setsockopt(fd,IPPROTO_TCP,TCP_KEEPINTVL,&iv,sizeof iv); setsockopt(fd,IPPROTO_TCP,TCP_KEEPCNT,&ct,sizeof ct); }
+  void listenOn(int port){ ls=socket(AF_INET,SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK,0); if(ls<0)die("socket"); int one=1; setsockopt(ls,SOL_SOCKET,SO_REUSEADDR,&one,sizeof one);
+    sockaddr_in a{}; a.sin_family=AF_INET; a.sin_addr.s_addr=INADDR_ANY; a.sin_port=htons(port); if(::bind(ls,(sockaddr*)&a,sizeof a))die("bind"); if(listen(ls,p+8))die("listen"); }
+  int count(St s)const{int c=0;for(auto&k:w)c+=k.st==s;return c;}
+  // ----- the run
+  void start(int chunk){ bool have=!ft.state.empty()&&access(ft.state.c_str(),F_OK)==0;
+    if(have&&!ft.resume)die(ft.state+" exists: continue it with --resume 1, or remove it");
+    if(have)loadState(); else for(int i=0;i<g.n;i+=chunk){Lease l;l.r0=i;l.r1=min(g.n,i+chunk);pool.push_back(l);}
+    maxpool=pool.size(); if(!ft.state.empty()&&!have&&!save())die("cannot write the state file"); }
+  Stats go(){ double t0=now(),lastSave=t0,useful=t0; bool started=!tcp; u64 saved=done; const bool st=!ft.state.empty(); if(!tcp&&!pool.empty()){w.resize(p);for(auto&k:w)spawn(k);}
+    for(;;){
+      if(!started&&(count(IDLE)>=(resumed?1:p)||(count(IDLE)&&now()-t0>=ft.wait))){started=true;tWait=now()-t0;}
+      if(started)for(auto&k:w)if(k.st==IDLE&&!pool.empty())issue(k);
+      int busy=count(BUSY); if(!busy&&pool.empty())break;
+      if(st&&done!=saved&&now()-lastSave>=ft.save){ if(save())saved=done; lastSave=now(); }
+      double t=now(); if(busy||count(IDLE)||!started)useful=t; else if(t-useful>=ft.grace){ if(st)save(); die(st?"no worker left; the state is saved, continue with --resume 1":"all workers lost with work remaining"); }
+      // sleep until a message, a deadline, the next save, or the end of a waiting period
+      double next=t+3600; for(auto&k:w)if(k.st==BUSY||k.st==HELLO)next=min(next,k.deadline); if(st&&done!=saved)next=min(next,lastSave+ft.save); if(!started&&count(IDLE))next=min(next,t0+ft.wait); if(started&&!busy)next=count(IDLE)?t:min(next,useful+ft.grace);
+      vector<pollfd> pf; for(auto&k:w)pf.push_back({k.fd,(short)(POLLIN|(k.out.empty()?0:POLLOUT)),0}); if(ls>=0)pf.push_back({ls,POLLIN,0});
+      poll(pf.data(),pf.size(),(int)min(3.6e6,max(0.0,(next-t)*1000+1)));
+      // answers that have arrived are taken before any deadline is checked, so a coordinator that was itself stopped does not suspect everyone
+      size_t nw=w.size(); for(size_t j=0;j<nw;j++){Wk&k=w[j]; if(pf[j].revents&POLLOUT){u64 gen=k.gen;flush(k);if(k.gen!=gen||k.st==GONE)continue;} if(pf[j].revents&(POLLIN|POLLHUP|POLLERR|POLLNVAL))readable(k);}
+      t=now(); for(auto&k:w){ if(k.st==BUSY&&t>=k.deadline){ hung++; k.l.tries++; if(!tcp)drop(k); else {pool.push_front(move(k.l));k.l=Lease();reissued++;k.st=SUSPECT;} } else if(k.st==HELLO&&t>=k.deadline)drop(k); }
+      if(tcp)w.erase(remove_if(w.begin(),w.end(),[](const Wk&k){return k.st==GONE;}),w.end());
+      if(ls>=0&&pf.back().revents)for(;;){int fd=accept4(ls,0,0,SOCK_CLOEXEC|SOCK_NONBLOCK);if(fd<0)break;tune(fd);Wk k;k.gen=++gens;k.fd=fd;k.st=HELLO;k.deadline=now()+30;w.push_back(move(k));}
+    }
+    if(st&&(done!=saved))save();                                 // the answer is on disk before it is printed
+    for(auto&k:w){ if(tcp){if(k.st!=HELLO)note(k,BYE);if(k.fd>=0)close(k.fd);} else {close(k.fd);waitpid(k.pid,0,0);} } if(ls>=0)close(ls);
+    S.divisions=done; return S; }
+  string json()const{ char b[1024]; snprintf(b,1024,",\"leases\":%lu,\"bytes\":%lu,\"reissued\":%lu,\"maxpool\":%lu,\"crashes\":%lu,\"hung\":%lu,\"late\":%lu,\"stale\":%lu,\"joined\":%lu,\"t_wait\":%.4f,\"resumed\":%d,\"resumed_commits\":%lu,\"saves\":%lu,\"save_errors\":%lu,\"state_bytes\":%lu,\"t_save\":%.4f,\"t_save_max\":%.4f",leases,bytes,reissued,maxpool,crashes,hung,late,stale,joined,tWait,resumed,resumedCommits,saves,saveErr,stateBytes,tSave,maxSave); return b; }
+};
+// A TCP worker. When the connection is lost it drops the lease and connects again, for at most `again` seconds:
+// the coordinator may be restarting.
+static int runWorkerTCP(const Graph&g,const string&host,int port,u64 q,Inject J,double again){
+  sockaddr_in a{}; a.sin_family=AF_INET; a.sin_port=htons(port); hostent* he=gethostbyname(host.c_str()); if(!he)die("gethostbyname "+host); memcpy(&a.sin_addr,he->h_addr,he->h_length);
+  const string h=hello(graphId(g)); double since=now();
+  for(;;){ int fd=socket(AF_INET,SOCK_STREAM,0); if(fd<0)die("socket");
+    if(connect(fd,(sockaddr*)&a,sizeof a)){close(fd); if(now()-since>=again)die("no coordinator at "+host); usleep(100000); continue;}
+    Coord::tune(fd); unsigned ut=60000; setsockopt(fd,IPPROTO_TCP,TCP_USER_TIMEOUT,&ut,sizeof ut);
+    Served r=sendMsg(fd,h)?serve(g,fd,q,J):LOST; close(fd);
+    if(r==FINISHED)return 0; if(r==REJECTED)die("the coordinator has another graph, order or version");
+    since=now(); usleep(100000); } }
 
 int main(int argc,char**argv){
   map<string,string> o; string file,algo="pir"; for(int i=1;i<argc;i++){string a=argv[i]; if(a.rfind("--",0)==0&&i+1<argc){o[a.substr(2)]=argv[++i];}else if(file.empty())file=a;else algo=a;}
@@ -347,9 +441,12 @@ int main(int argc,char**argv){
 #endif
   else if(algo=="eager"||algo=="bfs"){PeakInfo pk;S=runEager(g,algo=="bfs",get("cap",5000000),pk);snprintf(buf,512,",\"peak\":%lu,\"aborted\":%d",pk.peak,(int)pk.aborted);extra=buf;}
   else if(algo=="sim"){u64 tot,mk,mr;runSim(g,p,get("divide",1),get("lat",2000),S,tot,mk,mr);snprintf(buf,512,",\"total\":%lu,\"makespan\":%lu,\"eff\":%.5f",tot,mk,(double)tot/(p*(double)mk));extra=buf;}
-  else if(algo=="dist"){u64 a,b,c,d,e;S=runDist(g,p,get("quantum",1000000),get("kill",0),a,b,c,d,e,get("chunk",max(1L,(long)g.n/64)));snprintf(buf,512,",\"leases\":%lu,\"bytes\":%lu,\"reissued\":%lu,\"maxpool\":%lu",a,b,c,e);extra=buf;}
-  else if(algo=="coord"){u64 a,b,c,e;int cr;int nw=(int)get("workers",p);S=runCoordTCP(g,nw,(int)get("port",9000),get("quantum",1000000),(int)get("chunk",max(1L,(long)g.n/64)),a,b,c,e,cr);snprintf(buf,512,",\"workers\":%d,\"leases\":%lu,\"bytes\":%lu,\"reissued\":%lu,\"crashes\":%d,\"maxpool\":%lu",nw,a,b,c,cr,e);extra=buf;}
-  else if(algo=="worker"){runWorkerTCP(g,o.count("host")?o["host"]:string("127.0.0.1"),(int)get("port",9000),get("quantum",1000000),(int)get("dieafter",0));_exit(0);}
+  else if(algo=="dist"||algo=="coord"){ bool tcp=algo=="coord"; auto sec=[&](const char*k,double d){return o.count(k)?atof(o[k].c_str()):d;}; FT ft; ft.state=o.count("state")?o["state"]:""; ft.resume=get("resume",0);
+    ft.save=sec("save",ft.save); ft.timeout=sec("timeout",ft.timeout); ft.wait=sec("wait",ft.wait); ft.grace=sec("grace",ft.grace); ft.crashCommit=get("crashcommit",0); ft.crashSave=get("crashsave",0); ft.crashStage=get("crashstage",2);
+    Coord C(g,tcp?(int)get("workers",p):p,get("quantum",1000000),ft,tcp); C.kills=get("kill",0); C.hangs=get("hang",0); if(tcp)C.listenOn((int)get("port",9000));
+    C.start((int)get("chunk",max(1L,(long)g.n/64))); S=C.go(); extra=(tcp?",\"workers\":"+to_string(C.p):string())+C.json(); }
+  else if(algo=="worker"){ Inject J; J.dieafter=get("dieafter",0); J.hangafter=get("hangafter",0); J.hangpart=get("hangpart",0); J.hangfor=o.count("hangfor")?atof(o["hangfor"].c_str()):0; J.replay=get("replay",0);
+    _exit(runWorkerTCP(g,o.count("host")?o["host"]:string("127.0.0.1"),(int)get("port",9000),get("quantum",1000000),J,o.count("reconnect")?atof(o["reconnect"].c_str()):60)); }
   else if(algo=="ckpt"){vector<Item> res;int left=0;S=runPIR(g,p,true,false,nullptr,0,get("budget",1000000),&res,&left);string s;put(s,&S,sizeof S);u32 h[2]={(u32)left,(u32)res.size()};put(s,h,8);for(auto&t:res)enc(s,t);FILE*f=fopen(o["file"].c_str(),"wb");fwrite(s.data(),1,s.size(),f);fclose(f);snprintf(buf,512,",\"items\":%zu,\"ckpt_bytes\":%zu,\"roots_done\":%d",res.size(),s.size(),left);extra=buf;}
   else if(algo=="resume"){FILE*f=fopen(o["file"].c_str(),"rb");fseek(f,0,SEEK_END);size_t z=ftell(f);rewind(f);string s(z,0);if(fread(&s[0],1,z,f)!=z)die("ckpt");fclose(f);Stats S0;memcpy(&S0,s.data(),sizeof S0);u32 h[2];memcpy(h,s.data()+sizeof S0,8);vector<Item> it(h[1]);const char*q=s.data()+sizeof S0+8;for(auto&t:it)dec(q,t);S=runPIR(g,p,true,false,&it,h[0]);S.add(S0);}
   else die("algo"); double t3=now(); rusage ru; getrusage(RUSAGE_SELF,&ru); if(FILE*f=fopen("/proc/self/status","r")){char l[256];long kb;while(fgets(l,256,f))if(sscanf(l,"VmHWM: %ld",&kb)==1)ru.ru_maxrss=kb;fclose(f);}
