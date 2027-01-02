@@ -22,8 +22,9 @@ Oum El Bouaghi) and **Jim Woodcock** (University of York).
       ft_els_tables.py    tables of the shared-nothing runs and of the comparison with ELS (quick-cliques)
       onenode_tables.py   tables of lease size, two processes, periodic failures and vertex order; saved coordinator state; grain, spread and checkpoints (jobs 5479-5496)
       test.py       exactness tests against brute force / networkx
+      calculus_check.py   checks the bound on pending items (Theorem 14a) on the abstract rules; standard library only
     isabelle/   self-contained Isabelle/HOL proof session PIR_Standalone (PIR_Framework.thy, PIR.thy) — checks under Isabelle2025-2, HOL-Library only
-    results/    runs.jsonl, and results/cluster_constantine/ (16-core raw data)
+    results/    runs.jsonl, and results/cluster_constantine/ (16-core raw data); results/README.md says which data and script make each table
     gpu/        CUDA/CuPy GPU prototype for Keller-4 (related work, not part of the CPU paper)
     legacy/     earlier single-file prototypes, kept for reference
     GRAPHS.md   where to get every graph used in the experiments
