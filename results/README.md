@@ -1,6 +1,6 @@
 # Where each number of the paper comes from
 
-Run the table scripts from the top folder of the repository. They write LaTeX files to the folder `paper/`.
+Run the table scripts from the top folder of the repository. They write LaTeX files; the head of each script says where.
 
 | paper | script | data |
 |---|---|---|
