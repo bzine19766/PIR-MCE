@@ -82,7 +82,14 @@ The session depends only on the Isabelle2025-2 distribution (HOL-Library); build
     python3 src/test_faults.py --pir ./pir                    # exactness under these failures
 
 ## Citation
-See `CITATION.cff`. Release v1.0.1 is archived on Zenodo: https://doi.org/10.5281/zenodo.25279969.
+See `CITATION.cff`. The earlier release v1.0.1 is archived on Zenodo: https://doi.org/10.5281/zenodo.25279969.
+It predates version 1.1.0, which is what this README describes, and lists the authors in the other order.
+The paper is a manuscript in preparation for submission.
+
+## Use of AI
+The program and the Isabelle theories were written with the assistance of Claude (Anthropic), which was also used to run
+experiments. The proofs are checked by Isabelle; the exactness tests of the program are `src/test.py` and `src/test_faults.py`.
+The ideas are the authors' own.
 
 ## License
 MIT (see `LICENSE`). PIR is our own code. The ParMCE comparison builds the authors'
