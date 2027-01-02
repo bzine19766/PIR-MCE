@@ -1,0 +1,5 @@
+compute29
+and12.edges T=1 {"t_enum":15.487927,"cliques":4213596} rc=0
+and12.edges T=16 {"t_enum":1.534002,"cliques":4213596} rc=0
+and12_pendant.edges T=1 {"t_enum":15.461328,"cliques":4213597} rc=0
+and12_pendant.edges T=16 {"t_enum":1.456859,"cliques":4213597} rc=0

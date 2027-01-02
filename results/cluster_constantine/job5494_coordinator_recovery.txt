@@ -1,0 +1,54 @@
+92ce8b85377ea52e3f6d510a8d8cffcd448d511b Crash test: save after every round by default, report the commits resumed
+2c05b6cbbf9f6929c6a00082d3ff94ab2817133c7e9a300a1356fac03655f7bb  pir
+gnp:700:0.5:1: 18.959s without a saved state, all exact: True
+  save   10:  +1.43%  3 saves, 267.7 ms in all, largest state 5792 B
+  save    1:  +7.17%  20 saves, 2074.9 ms in all, largest state 7400 B
+  save  0.1: +57.90%  148 saves, 15250.6 ms in all, largest state 7264 B
+  save    0: +123.90%  682 saves, 42262.1 ms in all, largest state 15956 B
+  coordinator killed at 0.25: +0.982s on 19.971s
+  coordinator killed at 0.5: +0.972s on 19.971s
+  coordinator killed at 0.75: +0.964s on 19.971s
+  coordinator killed every run/3 (6.69s): 3 crashes, +3.098s
+  one frozen worker, timeout 2s: +0.942s, 1 detected
+TRIAL one repetition of gnp:700 took 298s
+DSJC500_5: 1.833s without a saved state, all exact: True
+  save   10: +11.35%  2 saves, 216.2 ms in all, largest state 992 B
+  save    1: +11.38%  3 saves, 241.9 ms in all, largest state 992 B
+  save  0.1: +39.59%  15 saves, 1247.0 ms in all, largest state 4008 B
+  save    0: +158.51%  67 saves, 4629.6 ms in all, largest state 10300 B
+  coordinator killed at 0.25: +0.478s on 2.188s
+  coordinator killed at 0.5: +1.010s on 2.188s
+  coordinator killed at 0.75: +0.524s on 2.188s
+  coordinator killed every run/3 (0.77s): 3 crashes, +0.772s
+  one frozen worker, timeout 2s: +0.823s, 1 detected
+p_hat300-2: 0.700s without a saved state, all exact: True
+  save   10: +24.78%  2 saves, 171.4 ms in all, largest state 1028 B
+  save    1: +14.68%  2 saves, 107.2 ms in all, largest state 1028 B
+  save  0.1: +54.80%  7 saves, 451.4 ms in all, largest state 3792 B
+  save    0: +290.33%  39 saves, 2707.5 ms in all, largest state 9424 B
+  coordinator killed at 0.25: +0.181s on 0.825s
+  coordinator killed at 0.5: +0.408s on 0.825s
+  coordinator killed at 0.75: +0.692s on 0.825s
+  coordinator killed every run/3 (0.29s): 8 crashes, +1.774s
+  one frozen worker, timeout 2s: +1.349s, 1 detected
+egoTwitter: 2.363s without a saved state, all exact: True
+  save   10:  +7.30%  2 saves, 165.0 ms in all, largest state 908 B
+  save    1:  +9.43%  4 saves, 250.7 ms in all, largest state 908 B
+  save  0.1: +33.98%  20 saves, 1279.9 ms in all, largest state 908 B
+  save    0: +94.29%  62 saves, 4563.4 ms in all, largest state 2224 B
+  coordinator killed at 0.25: +0.883s on 2.785s
+  coordinator killed at 0.5: +0.411s on 2.785s
+  coordinator killed at 0.75: +1.161s on 2.785s
+  coordinator killed every run/3 (1.05s): 4 crashes, +2.299s
+  one frozen worker, timeout 2s: +0.019s, 1 detected
+gnp:700:0.5:1: 19.056s without a saved state, all exact: True
+  save   10:  +0.64%  3 saves, 228.3 ms in all, largest state 4776 B
+  save    1:  +4.44%  20 saves, 1621.8 ms in all, largest state 7060 B
+  save  0.1: +45.64%  148 saves, 13000.1 ms in all, largest state 7280 B
+  save    0: +146.13%  642 saves, 46722.5 ms in all, largest state 17200 B
+  coordinator killed at 0.25: +0.894s on 20.312s
+  coordinator killed at 0.5: +0.184s on 20.312s
+  coordinator killed at 0.75: +0.900s on 20.312s
+  coordinator killed every run/3 (6.79s): 3 crashes, +2.849s
+  one frozen worker, timeout 2s: +1.072s, 1 detected
+STATE-DONE rc=0

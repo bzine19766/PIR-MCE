@@ -36,6 +36,7 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <poll.h>
+#include <netinet/tcp.h>
 #include <signal.h>
 #include <unistd.h>
 #ifdef USE_TBB
@@ -314,7 +315,7 @@ static Stats runCoordTCP(const Graph&g,int nworkers,int port,u64 q,int chunk,u64
   sockaddr_in a{}; a.sin_family=AF_INET; a.sin_addr.s_addr=INADDR_ANY; a.sin_port=htons(port);
   if(bind(ls,(sockaddr*)&a,sizeof a))die("bind"); if(listen(ls,nworkers+8))die("listen");
   struct Wk{int fd=-1;bool busy=false,alive=true;Lease l;}; vector<Wk> w(nworkers);
-  for(int i=0;i<nworkers;i++){int fd=accept(ls,0,0); if(fd<0)die("accept"); w[i].fd=fd;} close(ls);
+  for(int i=0;i<nworkers;i++){int fd=accept(ls,0,0); if(fd<0)die("accept"); setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&one,sizeof one); w[i].fd=fd;} close(ls);
   deque<Lease> pool; for(int i=0;i<g.n;i+=chunk){Lease l;l.r0=i;l.r1=min(g.n,i+chunk);pool.push_back(l);}
   Stats S; leases=bytes=reissued=maxpool=0; crashes=0; u64 done=0;
   for(;;){
@@ -333,6 +334,7 @@ static void runWorkerTCP(const Graph&g,const string&host,int port,u64 q,int diea
   sockaddr_in a{}; a.sin_family=AF_INET; a.sin_port=htons(port);
   hostent* he=gethostbyname(host.c_str()); if(!he)die("gethostbyname "+host); memcpy(&a.sin_addr,he->h_addr,he->h_length);
   for(int tries=0;;tries++){ if(connect(fd,(sockaddr*)&a,sizeof a)==0)break; if(tries>=600)die("connect "+host); usleep(100000);} // wait up to 60s for the coordinator
+  int one=1; setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&one,sizeof one); // header and body are two sends: without this Nagle + delayed ACK adds ~40 ms per message
   workerProc(g,fd,q,dieafter); }
 
 int main(int argc,char**argv){

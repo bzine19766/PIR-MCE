@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """results/runs.jsonl -> paper/*.tex (every table, plot and number of the evaluation)."""
 import json,statistics as st,collections,os
-os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..'); O='paper/'
+os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..'); O='paper/'; os.makedirs(O,exist_ok=True)
 R=[json.loads(l) for l in open('results/runs.jsonl')]
 NAME=dict(caAstroPh='ca-AstroPh',emailEnron='email-Enron',citHepTh='cit-HepTh',slashdot='soc-Slashdot',dblp='com-DBLP',webGoogle='web-Google',youtube='com-YouTube',egoTwitter='ego-Twitter',and12='AND graph, 12 bits',moonmoser42='Moon--Moser 42',kellerG4='Keller, dim.\\ 4')
 nm=lambda g:NAME.get(g,g.replace('_','\\_'))
@@ -83,6 +83,7 @@ for (g,o),x in od.items():
     p=x.get('pir',{}); f=lambda k:f"{x[k]['eff']:.2f}" if 'eff' in x.get(k,{}) else '--'
     if last and g!=last: s+="\\midrule\n"
     s+=f"{nm(g) if g!=last else ''} & {LB[o]} & {p.get('maxlater','--')} & {num(p['configs']) if 'configs' in p else '--'} & {sec(p['t_enum']) if 't_enum' in p else '--'} & {f('sim0')} & {f('sim1')}\\\\\n"; last=g
+# times: two threads on an old two-core machine; onenode_tables.py replaces them by the cluster's (job 5496)
 w('tab_order.tex',s+"\\bottomrule\\end{tabular}")
 # dist
 D=collections.defaultdict(list)
@@ -93,7 +94,7 @@ for g in dict.fromkeys(g for g,_ in D):
     a=D[g,'dist --threads 2 --kill 0 --quantum 1000000']; b=D[g,'dist --threads 2 --kill 3 --quantum 1000000']; m=lambda L,k:st.median(x[k] for x in L)
     ref=info[g]; ok=all((x['cliques'],x['finger'],x['configs'])==(ref['cliques'],ref['finger'],ref['configs']) for x in a+b)
     s+=f"{nm(g)} & {sec(med(g,'pir --threads 2'))} & {sec(m(a,'t_enum'))} & {m(a,'leases'):.0f} & {m(a,'bytes')/1e6:.2f} & {sec(m(b,'t_enum'))} & {m(b,'leases'):.0f} & {m(b,'reissued'):.0f} & {'yes' if ok else 'NO'}\\\\\n"
-w('tab_dist.tex',s+"\\bottomrule\\end{tabular}")
+w('tab_dist_2proc.tex',s+"\\bottomrule\\end{tabular}")
 ck=[r for r in R if r['part']=='ckpt']; c=[r for r in ck if r['algo']=='ckpt']; rs=[r for r in ck if r['algo']=='resume']
 okc=all((r['cliques'],r['finger'],r['configs'])==(info[r['graph']]['cliques'],info[r['graph']]['finger'],info[r['graph']]['configs']) for r in rs)
 print('ratio pub',min(A),st.median(A),max(A),'cut',min(B),st.median(B),max(B),'speedup',min(C),st.median(C),max(C))
@@ -101,7 +102,7 @@ print('sparse pub',[f"{x:.2f}" for x in A[:len(spn)]],'cut',[f"{x:.2f}" for x in
 print('ttt/pir1',sorted(round(med(g,'pir --threads 1')/med(g,'ttt'),2) for g in GS))
 print('ckpt runs',len(c),'resumes',len(rs),'all identical',okc,'items',max(r['items'] for r in c),'bytes',max(r['ckpt_bytes'] for r in c))
 for g in gg: print(g,{q:(round(sim[g,0][q]['eff'],3),round(sim[g,1][q]['eff'],3),sim[g,1][q]['divisions']) for q in sorted(sim[g,1])})
-print(open(O+'tab_space.tex').read()); print(open(O+'tab_order.tex').read()); print(open(O+'tab_dist.tex').read()); print(open(O+'tab_time.tex').read())
+print(open(O+'tab_space.tex').read()); print(open(O+'tab_order.tex').read()); print(open(O+'tab_dist_2proc.tex').read()); print(open(O+'tab_time.tex').read())
 print('rss', {g:[round(r['rss_mb'],1) for r in R if r['part']=='time' and r['graph']==g and r['rep']==0 and r['args'] in('pir --threads 2','parmce --threads 2')] for g in GS})
 
 import collections as _c
