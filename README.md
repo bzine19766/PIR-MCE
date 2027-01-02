@@ -89,7 +89,6 @@ The paper is a manuscript in preparation for submission.
 ## Use of AI
 The program and the Isabelle theories were written with the assistance of Claude (Anthropic), which was also used to run
 experiments. The proofs are checked by Isabelle; the exactness tests of the program are `src/test.py` and `src/test_faults.py`.
-The ideas are the authors' own.
 
 ## License
 MIT (see `LICENSE`). PIR is our own code. The ParMCE comparison builds the authors'
